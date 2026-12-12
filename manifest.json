@@ -1,8 +1,8 @@
 {
+  "id": "/My-Dashboard/",
   "name": "My Dashboard",
   "short_name": "Dashboard",
   "description": "My Personal Dashboard",
-  "id": "/My-Dashboard/",
   "start_url": "/My-Dashboard/",
   "scope": "/My-Dashboard/",
   "display": "standalone",
