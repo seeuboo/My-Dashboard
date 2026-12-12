@@ -1,0 +1,1903 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Dashboard</title>
+
+<script>
+  if (localStorage.getItem("myTheme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+</script>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f6f8;
+  color: #252a34;
+  padding: 24px;
+  transition: background .25s, color .25s;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+header h2 { font-size: 23px; }
+
+header p {
+  color: #858b98;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+#themeToggle {
+  border: 1px solid #e1e4e9;
+  background: white;
+  padding: 10px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.hero {
+  background: white;
+  padding: 30px;
+  border-radius: 18px;
+  margin-bottom: 20px;
+  border: 1px solid #e9ebef;
+}
+
+.hero h1 {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.hero p, .card p { color: #858b98; }
+
+.clock {
+  margin-top: 20px;
+  font-size: 36px;
+  font-weight: bold;
+}
+
+.date {
+  color: #858b98;
+  margin-top: 5px;
+  font-size: 14px;
+}
+
+.section-title {
+  margin: 28px 0 14px;
+  font-size: 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.card {
+  background: white;
+  padding: 22px;
+  border: 1px solid #e9ebef;
+  border-radius: 15px;
+}
+
+.card h3 {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+
+.card p { font-size: 13px; }
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.quick button {
+  border: 1px solid #e9ebef;
+  background: white;
+  padding: 18px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #252a34;
+  font-size: 14px;
+}
+
+.quick button:hover { background: #edf4ff; }
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e1e4e9;
+  border-radius: 9px;
+  font-family: inherit;
+  margin: 8px 0;
+  background: white;
+  color: inherit;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.action {
+  background: #3867e8;
+  color: white;
+  border: none;
+  padding: 11px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.action:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.task input {
+  width: auto;
+  margin: 0;
+}
+
+.task span {
+  flex: 1;
+  font-size: 14px;
+}
+
+.task.done span {
+  text-decoration: line-through;
+  color: #999;
+}
+
+.delete {
+  border: none;
+  background: transparent;
+  color: #d9534f;
+  cursor: pointer;
+  font-size: 17px;
+  padding: 5px;
+}
+
+footer {
+  text-align: center;
+  color: #999;
+  font-size: 12px;
+  padding: 30px 0 10px;
+}
+
+/* CALENDAR */
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.calendar-header h3 {
+  font-size: 18px;
+}
+
+.calendar-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.calendar-nav button {
+  border: 1px solid #e1e4e9;
+  background: white;
+  color: inherit;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  color: #858b98;
+  padding: 8px 0;
+  font-weight: bold;
+}
+
+.calendar-day {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.calendar-day:hover {
+  background: #edf4ff;
+}
+
+.calendar-day.other-month {
+  color: #b9bec8;
+}
+
+.calendar-day.today {
+  border-color: #3867e8;
+  font-weight: bold;
+}
+
+.calendar-day.selected {
+  background: #3867e8;
+  color: white;
+}
+
+.calendar-dot {
+  width: 5px;
+  height: 5px;
+  background: #3867e8;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.calendar-day.selected .calendar-dot {
+  background: white;
+}
+
+.agenda-heading {
+  margin: 22px 0 12px;
+  font-size: 16px;
+}
+
+.event-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.event-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.event-info strong {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.event-info small {
+  display: block;
+  color: #858b98;
+  margin-top: 5px;
+}
+
+.empty-message {
+  color: #858b98;
+  font-size: 13px;
+  padding: 12px 0;
+}
+
+.event-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.event-form input:first-child {
+  grid-column: 1 / -1;
+}
+
+.event-form button {
+  grid-column: 1 / -1;
+}
+
+
+/* SPIN WHEEL */
+
+.wheel-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 15px 0;
+}
+
+.wheel-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+}
+
+#wheelCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 30px;
+  z-index: 2;
+}
+
+.wheel-result {
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  min-height: 25px;
+}
+
+.wheel-help {
+  font-size: 12px;
+  color: #858b98;
+}
+
+.wheel-list {
+  min-height: 130px;
+}
+
+
+/* EXPENSE TRACKER */
+
+.expense-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.expense-stat {
+  background: var(--card-bg, #f3f4f6);
+  padding: 18px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expense-stat small {
+  color: var(--muted, #777);
+  font-size: 13px;
+}
+
+.expense-stat strong {
+  color: #111827;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.expense-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 15px 0 25px;
+}
+
+.expense-form input,
+.expense-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  font: inherit;
+}
+
+.expense-form button {
+  grid-column: 1 / -1;
+}
+
+.transaction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.transaction-info {
+  min-width: 0;
+}
+
+.transaction-info strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.transaction-info small {
+  color: var(--muted, #777);
+}
+
+.transaction-amount {
+  font-weight: bold;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.transaction-amount.income {
+  color: #16a34a;
+}
+
+.transaction-amount.expense {
+  color: #dc2626;
+}
+
+.delete-transaction {
+  margin-top: 5px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .expense-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .expense-form {
+    grid-template-columns: 1fr;
+  }
+
+  .expense-form button {
+    grid-column: auto;
+  }
+
+  .transaction-item {
+    align-items: flex-start;
+  }
+
+  .transaction-amount {
+    font-size: 14px;
+  }
+}
+
+
+/* DARK MODE */
+
+html.dark body {
+  background: #111827;
+  color: #f3f4f6;
+}
+
+html.dark .hero,
+html.dark .card,
+html.dark .quick button,
+html.dark #themeToggle,
+html.dark .calendar-nav button {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #374151;
+}
+
+html.dark .hero p,
+html.dark .card p,
+html.dark header p,
+html.dark .date,
+html.dark .calendar-weekday,
+html.dark .wheel-help {
+  color: #9ca3af;
+}
+
+html.dark input,
+html.dark textarea {
+  background: #111827;
+  color: white;
+  border-color: #374151;
+}
+
+html.dark .task,
+html.dark .event-item {
+  border-color: #374151;
+}
+
+html.dark .quick button:hover,
+html.dark #themeToggle:hover,
+html.dark .calendar-nav button:hover,
+html.dark .calendar-day:hover {
+  background: #374151;
+}
+
+html.dark .calendar-day.today {
+  border-color: #60a5fa;
+}
+
+html.dark .calendar-day.selected {
+  background: #3867e8;
+  color: white;
+}
+
+html.dark footer { color: #6b7280; }
+
+@media (max-width: 600px) {
+  body { padding: 16px; }
+  .hero { padding: 23px; }
+  .hero h1 { font-size: 23px; }
+  .grid { grid-template-columns: 1fr; }
+  .clock { font-size: 32px; }
+  .quick { grid-template-columns: repeat(2, 1fr); }
+  .calendar-grid { gap: 2px; }
+  .calendar-day { font-size: 12px; }
+  .event-form { grid-template-columns: 1fr; }
+  .event-form input:first-child,
+  .event-form button { grid-column: auto; }
+}
+
+
+/* HABIT TRACKER */
+
+.habit-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.habit-stat {
+  background: #f5f6f8;
+  padding: 15px;
+  border-radius: 12px;
+}
+
+.habit-stat strong {
+  display: block;
+  font-size: 23px;
+  margin-bottom: 5px;
+}
+
+.habit-stat small {
+  color: #858b98;
+}
+
+.habit-progress {
+  width: 100%;
+  height: 9px;
+  background: #e9ebef;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 10px 0 18px;
+}
+
+.habit-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #3867e8;
+  border-radius: 20px;
+  transition: width .25s;
+}
+
+.habit-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.habit-item input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: #3867e8;
+  cursor: pointer;
+}
+
+.habit-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.habit-info strong {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.habit-info small {
+  display: block;
+  color: #858b98;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.habit-item.completed strong {
+  text-decoration: line-through;
+  color: #999;
+}
+
+.habit-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.habit-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.habit-empty {
+  color: #858b98;
+  font-size: 13px;
+  padding: 15px 0;
+}
+
+html.dark .habit-stat {
+  background: #111827;
+}
+
+html.dark .habit-progress {
+  background: #374151;
+}
+
+html.dark .habit-item {
+  border-color: #374151;
+}
+
+@media (max-width: 600px) {
+  .habit-form {
+    flex-direction: column;
+  }
+}
+
+
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h2>My Dashboard.</h2>
+    <p>Personal Workspace</p>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div>👤</div>
+    <button id="themeToggle" onclick="toggleTheme()">🌙</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Welcome back! 👋</h1>
+  <p>Your personal space, all in one place.</p>
+  <div class="clock" id="clock">00:00:00</div>
+  <div class="date" id="date">Loading date...</div>
+</section>
+
+<h3 class="section-title">Overview</h3>
+
+<section class="grid">
+  <div class="card">
+    <h3>📋 My Tasks</h3>
+    <h2 id="taskCount">0</h2>
+    <p>Tasks remaining</p>
+  </div>
+
+  <div class="card">
+    <h3>📝 My Notes</h3>
+    <h2>Personal</h2>
+    <p>Your saved notes</p>
+  </div>
+</section>
+
+<h3 class="section-title">Quick Access</h3>
+
+<section class="quick">
+  <button onclick="showSection('tasks')">📋<br>Tasks</button>
+  <button onclick="showSection('notes')">📝<br>Notes</button>
+  <button onclick="showSection('calendar')">🗓️<br>Calendar</button>
+  <button onclick="showSection('wheel')">🎡<br>Spin Wheel</button>
+
+  <button onclick="showSection('habits')">
+    🎯<br>Habits
+  </button>
+
+  <button onclick="showSection('expenses')">
+   💰<br>Expenses
+  </button>
+
+</section>
+
+
+<!-- HABIT TRACKER -->
+
+<section id="habits">
+  <h3 class="section-title">🎯 Habit Tracker</h3>
+
+  <div class="card">
+
+    <div class="habit-stats">
+      <div class="habit-stat">
+        <strong id="habitCompleted">0/0</strong>
+        <small>Completed Today</small>
+      </div>
+
+      <div class="habit-stat">
+        <strong id="habitPercentage">0%</strong>
+        <small>Daily Progress</small>
+      </div>
+    </div>
+
+    <div class="habit-progress">
+      <div
+        class="habit-progress-fill"
+        id="habitProgressFill">
+      </div>
+    </div>
+
+    <h3>Today's Habits</h3>
+
+    <div id="habitList">
+      <p class="habit-empty">
+        No habits yet. Add your first habit!
+      </p>
+    </div>
+
+    <h3 class="agenda-heading">＋ Add New Habit</h3>
+
+    <div class="habit-form">
+      <input
+        id="habitInput"
+        type="text"
+        placeholder="Example: Read a book">
+
+      <button class="action" onclick="addHabit()">
+        + Add Habit
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- TASKS -->
+
+<section id="tasks">
+  <h3 class="section-title">My Tasks</h3>
+
+  <div class="card">
+    <input id="taskInput" placeholder="Write a new task...">
+
+    <button class="action" onclick="addTask()">
+      + Add Task
+    </button>
+
+    <div id="taskList"></div>
+  </div>
+</section>
+
+<!-- NOTES -->
+
+<section id="notes">
+  <h3 class="section-title">My Notes</h3>
+
+  <div class="card">
+    <textarea id="notesInput"
+      placeholder="Write something here..."></textarea>
+
+    <p id="saveStatus">Automatically saved.</p>
+  </div>
+</section>
+
+<!-- CALENDAR -->
+
+<section id="calendar">
+  <h3 class="section-title">🗓️ Calendar & Schedule</h3>
+
+  <div class="card">
+
+    <div class="calendar-header">
+      <h3 id="monthLabel">Month Year</h3>
+
+      <div class="calendar-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <button onclick="goToToday()">Today</button>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+    </div>
+
+    <div class="calendar-grid" id="calendarGrid">
+    </div>
+
+    <h3 class="agenda-heading" id="selectedDateLabel">
+      Selected date
+    </h3>
+
+    <div id="selectedAgenda">
+      <p class="empty-message">No schedules yet.</p>
+    </div>
+
+    <h3 class="agenda-heading">＋ Add Schedule</h3>
+
+    <div class="event-form">
+      <input
+        id="eventTitle"
+        type="text"
+        placeholder="Event name...">
+
+      <input
+        id="eventDate"
+        type="date">
+
+      <input
+        id="eventTime"
+        type="time">
+
+      <button class="action" onclick="addEvent()">
+        + Save Schedule
+      </button>
+    </div>
+
+    <h3 class="agenda-heading">📌 Upcoming Events</h3>
+
+    <div id="upcomingAgenda">
+      <p class="empty-message">No upcoming events.</p>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- EXPENSE TRACKER -->
+
+<section id="expenses">
+  <h3 class="section-title">💰 Expense Tracker</h3>
+
+  <div class="card">
+    <div class="expense-stats">
+      <div class="expense-stat">
+        <small>Total Income</small>
+        <strong id="totalIncome">Rp0</strong>
+      </div>
+
+      <div class="expense-stat">
+        <small>Total Expense</small>
+        <strong id="totalExpense">Rp0</strong>
+      </div>
+
+      <div class="expense-stat">
+        <small>Balance</small>
+        <strong id="totalBalance">Rp0</strong>
+      </div>
+    </div>
+
+    <h3>＋ Add Transaction</h3>
+
+    <div class="expense-form">
+      <select id="transactionType">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+
+      <input
+        id="transactionDescription"
+        type="text"
+        placeholder="Description..."
+      >
+
+      <input
+        id="transactionAmount"
+        type="number"
+        min="1"
+        placeholder="Amount (Rp)"
+      >
+
+      <input
+        id="transactionDate"
+        type="date"
+      >
+
+      <button class="action" onclick="addTransaction()">
+        + Add Transaction
+      </button>
+    </div>
+
+    <h3 class="agenda-heading">Transaction History</h3>
+
+    <div id="transactionList">
+      <p class="empty-message">No transactions yet.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- SPIN WHEEL -->
+
+<section id="wheel">
+  <h3 class="section-title">🎡 Spin Wheel</h3>
+
+  <div class="card">
+
+    <div class="wheel-container">
+
+      <div class="wheel-wrapper">
+        <div class="wheel-pointer">▼</div>
+
+        <canvas id="wheelCanvas"
+          width="500"
+          height="500">
+        </canvas>
+      </div>
+
+      <div class="wheel-result" id="wheelResult">
+        Ready to spin!
+      </div>
+
+      <p class="wheel-help">
+        One line = one choice.
+      </p>
+
+      <button class="action"
+        id="spinButton"
+        onclick="spinWheel()">
+        🎲 SPIN!
+      </button>
+
+    </div>
+
+    <h3>Your Choices</h3>
+
+    <textarea
+      id="wheelInput"
+      class="wheel-list"
+      placeholder="Enter your choices here..."></textarea>
+
+    <p class="wheel-help">
+      No maximum number of choices set by the app.
+    </p>
+
+    <button class="action" onclick="updateWheel()">
+      Update Wheel
+    </button>
+
+  </div>
+</section>
+
+<footer>
+  My Dashboard v1.2 | Made by Me.
+</footer>
+
+</div>
+
+<script>
+
+
+// HABIT TRACKER
+
+let habits = JSON.parse(
+  localStorage.getItem("myHabits") || "[]"
+);
+
+function saveHabits() {
+  localStorage.setItem(
+    "myHabits",
+    JSON.stringify(habits)
+  );
+}
+
+function getHabitStreak(habit) {
+  const completedDates = new Set(
+    habit.completedDates || []
+  );
+
+  let date = new Date();
+  const todayKey = localDateKey(date);
+
+  // Jika hari ini belum selesai, hitung mulai kemarin.
+  if (!completedDates.has(todayKey)) {
+    date.setDate(date.getDate() - 1);
+  }
+
+  let streak = 0;
+
+  while (completedDates.has(localDateKey(date))) {
+    streak++;
+    date.setDate(date.getDate() - 1);
+  }
+
+  return streak;
+}
+
+function renderHabits() {
+  const list = document.getElementById("habitList");
+  const todayKey = localDateKey(new Date());
+
+  list.innerHTML = "";
+
+  let completedCount = 0;
+
+  if (habits.length === 0) {
+    list.innerHTML = `
+      <p class="habit-empty">
+        No habits yet. Add your first habit!
+      </p>
+    `;
+  }
+
+  habits.forEach((habit, index) => {
+    if (!Array.isArray(habit.completedDates)) {
+      habit.completedDates = [];
+    }
+
+    const isDone = habit.completedDates.includes(todayKey);
+
+    if (isDone) completedCount++;
+
+    const item = document.createElement("div");
+
+    item.className = isDone
+      ? "habit-item completed"
+      : "habit-item";
+
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.checked = isDone;
+
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        if (!habit.completedDates.includes(todayKey)) {
+          habit.completedDates.push(todayKey);
+        }
+      } else {
+        habit.completedDates =
+          habit.completedDates.filter(
+            date => date !== todayKey
+          );
+      }
+
+      saveHabits();
+      renderHabits();
+    });
+
+    const info = document.createElement("div");
+    info.className = "habit-info";
+
+    const name = document.createElement("strong");
+    name.textContent = habit.name;
+
+    const streak = document.createElement("small");
+    streak.textContent =
+      `🔥 ${getHabitStreak(habit)} day streak`;
+
+    info.append(name, streak);
+
+    const remove = document.createElement("button");
+
+    remove.className = "delete";
+    remove.textContent = "×";
+    remove.title = "Delete habit";
+
+    remove.addEventListener("click", () => {
+      habits.splice(index, 1);
+      saveHabits();
+      renderHabits();
+    });
+
+    item.append(checkbox, info, remove);
+    list.appendChild(item);
+  });
+
+  const total = habits.length;
+
+  const percentage = total === 0
+    ? 0
+    : Math.round((completedCount / total) * 100);
+
+  document.getElementById("habitCompleted").textContent =
+    `${completedCount}/${total}`;
+
+  document.getElementById("habitPercentage").textContent =
+    `${percentage}%`;
+
+  document.getElementById("habitProgressFill").style.width =
+    `${percentage}%`;
+}
+
+function addHabit() {
+  const input = document.getElementById("habitInput");
+  const name = input.value.trim();
+
+  if (!name) return;
+
+  habits.push({
+    id: Date.now().toString() +
+      Math.random().toString(16).slice(2),
+
+    name: name,
+    completedDates: []
+  });
+
+  input.value = "";
+
+  saveHabits();
+  renderHabits();
+}
+
+// Add habit with Enter key
+document.getElementById("habitInput")
+  .addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      addHabit();
+    }
+  });
+
+renderHabits();
+
+
+// DIGITAL CLOCK
+
+function updateClock() {
+  const now = new Date();
+
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("id-ID");
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+
+// TASK MANAGEMENT
+
+let tasks = JSON.parse(
+  localStorage.getItem("myTasks") || "[]"
+);
+
+function saveTasks() {
+  localStorage.setItem("myTasks", JSON.stringify(tasks));
+}
+
+function renderTasks() {
+  const list = document.getElementById("taskList");
+  list.innerHTML = "";
+
+  tasks.forEach((task, index) => {
+    const item = document.createElement("div");
+    item.className = task.done ? "task done" : "task";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = task.done;
+
+    checkbox.addEventListener("change", () => {
+      tasks[index].done = checkbox.checked;
+      saveTasks();
+      renderTasks();
+    });
+
+    const label = document.createElement("span");
+    label.textContent = task.text;
+
+    const remove = document.createElement("button");
+    remove.className = "delete";
+    remove.textContent = "×";
+
+    remove.addEventListener("click", () => {
+      tasks.splice(index, 1);
+      saveTasks();
+      renderTasks();
+    });
+
+    item.append(checkbox, label, remove);
+    list.appendChild(item);
+  });
+
+  document.getElementById("taskCount").textContent =
+    tasks.filter(t => !t.done).length;
+}
+
+function addTask() {
+  const input = document.getElementById("taskInput");
+  const value = input.value.trim();
+
+  if (!value) return;
+
+  tasks.push({ text: value, done: false });
+
+  input.value = "";
+  saveTasks();
+  renderTasks();
+}
+
+renderTasks();
+
+
+// NOTES
+
+const notesInput = document.getElementById("notesInput");
+
+notesInput.value = localStorage.getItem("myNotes") || "";
+
+notesInput.addEventListener("input", () => {
+  localStorage.setItem("myNotes", notesInput.value);
+
+  document.getElementById("saveStatus").textContent =
+    "Saved ✓";
+});
+
+
+// NAVIGATION
+
+function showSection(section) {
+  if (section === "home") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  document.getElementById(section).scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+
+// CALENDAR & SCHEDULE
+
+function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function dateFromKey(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function formatDate(key) {
+  return dateFromKey(key).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+let today = new Date();
+
+let selectedDate = localDateKey(today);
+
+let displayedMonth = new Date(
+  today.getFullYear(),
+  today.getMonth(),
+  1
+);
+
+let events = JSON.parse(
+  localStorage.getItem("myEvents") || "[]"
+);
+
+document.getElementById("eventDate").value = selectedDate;
+
+function saveEvents() {
+  localStorage.setItem("myEvents", JSON.stringify(events));
+}
+
+function changeMonth(amount) {
+  displayedMonth.setMonth(
+    displayedMonth.getMonth() + amount
+  );
+
+  renderCalendar();
+}
+
+function goToToday() {
+  today = new Date();
+
+  selectedDate = localDateKey(today);
+
+  displayedMonth = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    1
+  );
+
+  document.getElementById("eventDate").value = selectedDate;
+
+  renderCalendar();
+}
+
+function selectCalendarDate(key) {
+  selectedDate = key;
+
+  document.getElementById("eventDate").value = key;
+
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const grid = document.getElementById("calendarGrid");
+
+  grid.innerHTML = "";
+
+  document.getElementById("monthLabel").textContent =
+    displayedMonth.toLocaleDateString("id-ID", {
+      month: "long",
+      year: "numeric"
+    });
+
+  const weekdays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+  weekdays.forEach(day => {
+    const label = document.createElement("div");
+
+    label.className = "calendar-weekday";
+    label.textContent = day;
+
+    grid.appendChild(label);
+  });
+
+  const year = displayedMonth.getFullYear();
+  const month = displayedMonth.getMonth();
+
+  const firstDay = new Date(year, month, 1);
+
+  const offset = (firstDay.getDay() + 6) % 7;
+
+  const startDate = new Date(year, month, 1 - offset);
+
+  const todayKey = localDateKey(new Date());
+
+  for (let i = 0; i < 42; i++) {
+    const date = new Date(startDate);
+
+    date.setDate(startDate.getDate() + i);
+
+    const key = localDateKey(date);
+
+    const button = document.createElement("button");
+
+    button.className = "calendar-day";
+    button.textContent = date.getDate();
+
+    if (date.getMonth() !== month) {
+      button.classList.add("other-month");
+    }
+
+    if (key === todayKey) {
+      button.classList.add("today");
+    }
+
+    if (key === selectedDate) {
+      button.classList.add("selected");
+    }
+
+    if (events.some(event => event.date === key)) {
+      const dot = document.createElement("span");
+
+      dot.className = "calendar-dot";
+
+      button.appendChild(dot);
+    }
+
+    button.addEventListener("click", () => {
+      if (date.getMonth() !== month) {
+        displayedMonth = new Date(
+          date.getFullYear(),
+          date.getMonth(),
+          1
+        );
+      }
+
+      selectCalendarDate(key);
+    });
+
+    grid.appendChild(button);
+  }
+
+  renderAgenda();
+}
+
+function createEventElement(event) {
+  const item = document.createElement("div");
+  item.className = "event-item";
+
+  const info = document.createElement("div");
+  info.className = "event-info";
+
+  const title = document.createElement("strong");
+  title.textContent = event.title;
+
+  const details = document.createElement("small");
+  details.textContent =
+    `${event.time} • ${formatDate(event.date)}`;
+
+  info.append(title, details);
+
+  const remove = document.createElement("button");
+  remove.className = "delete";
+  remove.textContent = "×";
+  remove.title = "Delete schedule";
+
+  remove.addEventListener("click", () => {
+    events = events.filter(item => item.id !== event.id);
+
+    saveEvents();
+    renderCalendar();
+  });
+
+  item.append(info, remove);
+
+  return item;
+}
+
+function renderAgenda() {
+  const selectedAgenda =
+    document.getElementById("selectedAgenda");
+
+  const upcomingAgenda =
+    document.getElementById("upcomingAgenda");
+
+  selectedAgenda.innerHTML = "";
+  upcomingAgenda.innerHTML = "";
+
+  document.getElementById("selectedDateLabel").textContent =
+    formatDate(selectedDate);
+
+  const selectedEvents = events
+    .filter(event => event.date === selectedDate)
+    .sort((a, b) => a.time.localeCompare(b.time));
+
+  if (selectedEvents.length === 0) {
+    selectedAgenda.innerHTML =
+      '<p class="empty-message">No schedules for this date.</p>';
+  } else {
+    selectedEvents.forEach(event => {
+      selectedAgenda.appendChild(createEventElement(event));
+    });
+  }
+
+  const todayKey = localDateKey(new Date());
+
+  const upcomingEvents = events
+    .filter(event => event.date >= todayKey)
+    .sort((a, b) =>
+      (a.date + a.time).localeCompare(b.date + b.time)
+    )
+    .slice(0, 5);
+
+  if (upcomingEvents.length === 0) {
+    upcomingAgenda.innerHTML =
+      '<p class="empty-message">No upcoming events.</p>';
+  } else {
+    upcomingEvents.forEach(event => {
+      upcomingAgenda.appendChild(createEventElement(event));
+    });
+  }
+}
+
+function addEvent() {
+  const titleInput = document.getElementById("eventTitle");
+  const dateInput = document.getElementById("eventDate");
+  const timeInput = document.getElementById("eventTime");
+
+  const title = titleInput.value.trim();
+  const date = dateInput.value;
+  const time = timeInput.value;
+
+  if (!title || !date || !time) {
+    alert("Please fill in the event name, date, and time.");
+    return;
+  }
+
+  events.push({
+    id: Date.now().toString() + Math.random().toString(16).slice(2),
+    title,
+    date,
+    time
+  });
+
+  saveEvents();
+
+  selectedDate = date;
+
+  const selected = dateFromKey(date);
+
+  displayedMonth = new Date(
+    selected.getFullYear(),
+    selected.getMonth(),
+    1
+  );
+
+  titleInput.value = "";
+  timeInput.value = "";
+
+  renderCalendar();
+}
+
+renderCalendar();
+
+
+// SPIN WHEEL
+
+const wheelCanvas = document.getElementById("wheelCanvas");
+const wheelCtx = wheelCanvas.getContext("2d");
+
+const wheelInput = document.getElementById("wheelInput");
+const wheelResult = document.getElementById("wheelResult");
+const spinButton = document.getElementById("spinButton");
+
+let wheelOptions = JSON.parse(
+  localStorage.getItem("wheelOptions") || "[]"
+);
+
+let wheelRotation = 0;
+let isSpinning = false;
+
+wheelInput.value = wheelOptions.join("\n");
+
+function drawWheel() {
+  const ctx = wheelCtx;
+  const center = 250;
+  const radius = 240;
+
+  ctx.clearRect(0, 0, 500, 500);
+
+  if (wheelOptions.length === 0) {
+    ctx.beginPath();
+    ctx.arc(center, center, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#9ca3af";
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 24px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Add choices!", center, center);
+
+    return;
+  }
+
+  const segment = (Math.PI * 2) / wheelOptions.length;
+
+  wheelOptions.forEach((option, index) => {
+    const start =
+      -Math.PI / 2 + wheelRotation + index * segment;
+
+    const end = start + segment;
+
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.arc(center, center, radius, start, end);
+    ctx.closePath();
+
+    ctx.fillStyle =
+      `hsl(${index * 137.5 % 360}, 65%, 52%)`;
+
+    ctx.fill();
+
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+
+    ctx.translate(center, center);
+    ctx.rotate(start + segment / 2);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "white";
+    ctx.font = "bold 15px Arial";
+
+    let label = option;
+
+    if (label.length > 18) {
+      label = label.slice(0, 15) + "...";
+    }
+
+    ctx.fillText(label, radius - 15, 5);
+
+    ctx.restore();
+  });
+
+  ctx.beginPath();
+  ctx.arc(center, center, 22, 0, Math.PI * 2);
+  ctx.fillStyle = "white";
+  ctx.fill();
+}
+
+function updateWheel() {
+  wheelOptions = wheelInput.value
+    .split("\n")
+    .map(item => item.trim())
+    .filter(item => item.length > 0);
+
+  localStorage.setItem(
+    "wheelOptions",
+    JSON.stringify(wheelOptions)
+  );
+
+  wheelRotation = 0;
+  wheelResult.textContent = "Ready to spin!";
+
+  drawWheel();
+}
+
+function spinWheel() {
+  if (isSpinning) return;
+
+  updateWheel();
+
+  if (wheelOptions.length < 2) {
+    wheelResult.textContent =
+      "Add at least 2 choices first!";
+    return;
+  }
+
+  isSpinning = true;
+  spinButton.disabled = true;
+  spinButton.textContent = "Spinning...";
+
+  const startRotation = wheelRotation;
+
+  const extraRotation =
+    Math.PI * 2 * (5 + Math.random() * 5);
+
+  const targetRotation =
+    startRotation + extraRotation;
+
+  const duration = 5000;
+  const startTime = performance.now();
+
+  function animate(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+
+    const eased = 1 - Math.pow(1 - progress, 4);
+
+    wheelRotation =
+      startRotation +
+      (targetRotation - startRotation) * eased;
+
+    drawWheel();
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      finishSpin();
+    }
+  }
+
+  function finishSpin() {
+    const segment = (Math.PI * 2) / wheelOptions.length;
+
+    let relativeAngle =
+      (-wheelRotation % (Math.PI * 2) + Math.PI * 2) %
+      (Math.PI * 2);
+
+    const winnerIndex = Math.floor(relativeAngle / segment);
+
+    wheelResult.textContent =
+      "🎉 Result: " + wheelOptions[winnerIndex];
+
+    isSpinning = false;
+    spinButton.disabled = false;
+    spinButton.textContent = "🎲 SPIN!";
+  }
+
+  requestAnimationFrame(animate);
+}
+
+drawWheel();
+
+
+// EXPENSE TRACKER
+
+let transactions = JSON.parse(
+  localStorage.getItem("myTransactions") || "[]"
+);
+
+const formatRupiah = amount =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(amount);
+
+function saveTransactions() {
+  localStorage.setItem(
+    "myTransactions",
+    JSON.stringify(transactions)
+  );
+}
+
+function renderTransactions() {
+  const totalIncome = transactions
+    .filter(item => item.type === "income")
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  const totalExpense = transactions
+    .filter(item => item.type === "expense")
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  document.getElementById("totalIncome").textContent =
+    formatRupiah(totalIncome);
+
+  document.getElementById("totalExpense").textContent =
+    formatRupiah(totalExpense);
+
+  document.getElementById("totalBalance").textContent =
+    formatRupiah(totalIncome - totalExpense);
+
+  const list = document.getElementById("transactionList");
+  list.innerHTML = "";
+
+  const sortedTransactions = [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date)
+  );
+
+  if (sortedTransactions.length === 0) {
+    list.innerHTML =
+      '<p class="empty-message">No transactions yet.</p>';
+    return;
+  }
+
+  sortedTransactions.forEach(item => {
+    const transaction = document.createElement("div");
+    transaction.className = "transaction-item";
+
+    const info = document.createElement("div");
+    info.className = "transaction-info";
+
+    const description = document.createElement("strong");
+    description.textContent = item.description;
+
+    const date = document.createElement("small");
+    date.textContent = item.date;
+
+    info.append(description, date);
+
+    const right = document.createElement("div");
+
+    const amount = document.createElement("div");
+    amount.className = "transaction-amount " + item.type;
+
+    const sign = item.type === "income" ? "+" : "-";
+    amount.textContent = sign + formatRupiah(item.amount);
+
+    const remove = document.createElement("button");
+    remove.className = "delete-transaction";
+    remove.textContent = "Delete";
+
+    remove.addEventListener("click", () => {
+      transactions = transactions.filter(
+        transaction => transaction.id !== item.id
+      );
+
+      saveTransactions();
+      renderTransactions();
+    });
+
+    right.append(amount, remove);
+    transaction.append(info, right);
+    list.appendChild(transaction);
+  });
+}
+
+function addTransaction() {
+  const type = document.getElementById("transactionType").value;
+  const descriptionInput =
+    document.getElementById("transactionDescription");
+  const amountInput =
+    document.getElementById("transactionAmount");
+  const dateInput =
+    document.getElementById("transactionDate");
+
+  const description = descriptionInput.value.trim();
+  const amount = Number(amountInput.value);
+  const date = dateInput.value;
+
+  if (!description || !date || !Number.isFinite(amount) || amount <= 0) {
+    alert("Please fill in all fields with valid values.");
+    return;
+  }
+
+  transactions.push({
+    id: Date.now().toString() +
+      Math.random().toString(16).slice(2),
+    type,
+    description,
+    amount,
+    date
+  });
+
+  saveTransactions();
+  renderTransactions();
+
+  descriptionInput.value = "";
+  amountInput.value = "";
+}
+
+document.getElementById("transactionDate").value =
+  localDateKey(new Date());
+
+renderTransactions();
+
+
+// DARK MODE
+
+function applyTheme(theme) {
+  document.documentElement.classList.toggle(
+    "dark",
+    theme === "dark"
+  );
+
+  document.getElementById("themeToggle").textContent =
+    theme === "dark" ? "☀️" : "🌙";
+
+  localStorage.setItem("myTheme", theme);
+}
+
+function toggleTheme() {
+  const isDark =
+    document.documentElement.classList.contains("dark");
+
+  applyTheme(isDark ? "light" : "dark");
+}
+
+applyTheme(
+  localStorage.getItem("myTheme") || "light"
+);
+</script>
+
+</body>
+</html>
