@@ -1054,7 +1054,14 @@ html.dark .habit-item {
 
 <script>
 
+let analyticsReady = false;
 
+function refreshAnalytics() {
+  if (analyticsReady) {
+    renderAnalytics();
+  }
+}
+  
 // HABIT TRACKER
 
 let habits = JSON.parse(
@@ -1185,6 +1192,7 @@ function renderHabits() {
 
   document.getElementById("habitProgressFill").style.width =
     `${percentage}%`;
+    refreshAnalytics();
 }
 
 function addHabit() {
@@ -1286,6 +1294,7 @@ function renderTasks() {
 
   document.getElementById("taskCount").textContent =
     tasks.filter(t => !t.done).length;
+    refreshAnalytics();
 }
 
 function addTask() {
@@ -1562,11 +1571,13 @@ function renderAgenda() {
   if (upcomingEvents.length === 0) {
     upcomingAgenda.innerHTML =
       '<p class="empty-message">No upcoming events.</p>';
-  } else {
+    } else {
     upcomingEvents.forEach(event => {
       upcomingAgenda.appendChild(createEventElement(event));
     });
   }
+
+  refreshAnalytics();
 }
 
 function addEvent() {
@@ -1820,9 +1831,11 @@ function renderTransactions() {
 
   document.getElementById("totalBalance").textContent =
     formatRupiah(totalIncome - totalExpense);
+    refreshAnalytics();
 
   document.getElementById("totalBalance2").textContent =
     formatRupiah(totalIncome - totalExpense);
+    refreshAnalytics();
 
   const list = document.getElementById("transactionList");
   list.innerHTML = "";
@@ -1918,6 +1931,66 @@ document.getElementById("transactionDate").value =
 
 renderTransactions();
 
+analyticsReady = true;
+renderAnalytics();
+
+// STATISTICS & ANALYTICS
+function renderAnalytics() {
+  // TASK STATISTICS
+  const totalTasks = tasks.length;
+  const completedTasks = tasks.filter(task => task.done).length;
+  const taskRate = totalTasks === 0
+    ? 0
+    : Math.round((completedTasks / totalTasks) * 100);
+
+  document.getElementById("analyticsTaskRate").textContent = taskRate + "%";
+  document.getElementById("analyticsTaskDetail").textContent =
+    `${completedTasks} completed / ${totalTasks} total`;
+
+  // HABIT STATISTICS
+  const today = localDateKey(new Date());
+  const totalHabits = habits.length;
+  const completedHabits = habits.filter(habit =>
+    habit.completedDates.includes(today)
+  ).length;
+
+  const habitRate = totalHabits === 0
+    ? 0
+    : Math.round((completedHabits / totalHabits) * 100);
+
+  document.getElementById("analyticsHabitRate").textContent = habitRate + "%";
+  document.getElementById("analyticsHabitDetail").textContent =
+    `${completedHabits} completed / ${totalHabits} total today`;
+
+  // FINANCIAL OVERVIEW
+  const income = transactions
+    .filter(item => item.type === "income")
+    .reduce((sum, item) => sum + Number(item.amount), 0);
+
+  const expense = transactions
+    .filter(item => item.type === "expense")
+    .reduce((sum, item) => sum + Number(item.amount), 0);
+
+  document.getElementById("analyticsIncome").textContent = formatRupiah(income);
+  document.getElementById("analyticsExpense").textContent = formatRupiah(expense);
+  document.getElementById("analyticsBalance").textContent = formatRupiah(income - expense);
+
+  // UPCOMING SCHEDULE
+  const todayDate = new Date();
+  todayDate.setHours(0, 0, 0, 0);
+
+  const nextWeek = new Date(todayDate);
+  nextWeek.setDate(nextWeek.getDate() + 6);
+
+  const upcomingEvents = events.filter(event => {
+    const eventDate = dateFromKey(event.date);
+    eventDate.setHours(0, 0, 0, 0);
+
+    return eventDate >= todayDate && eventDate <= nextWeek;
+  });
+
+  document.getElementById("analyticsEvents").textContent = upcomingEvents.length;
+}
 
 // DARK MODE
 
