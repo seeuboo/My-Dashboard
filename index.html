@@ -728,10 +728,10 @@ html.dark .habit-item {
     <p>Tasks remaining</p>
   </div>
 
-  <div class="card">
-    <h3>📝 My Notes</h3>
-    <h2>Personal</h2>
-    <p>Your saved notes</p>
+ <div class="card">
+    <h3>💵 Your Balance</h3>
+    <h2 id="totalBalance2">0</h2>
+    <p>Balance</p>
   </div>
 </section>
 
@@ -742,13 +742,14 @@ html.dark .habit-item {
   <button onclick="showSection('notes')">📝<br>Notes</button>
   <button onclick="showSection('calendar')">🗓️<br>Calendar</button>
   <button onclick="showSection('wheel')">🎡<br>Spin Wheel</button>
-
   <button onclick="showSection('habits')">
     🎯<br>Habits
   </button>
-
   <button onclick="showSection('expenses')">
    💰<br>Expenses
+  </button>
+  <button onclick="showSection('analytics')">
+  📊<br>Analytics
   </button>
 
 </section>
@@ -804,6 +805,44 @@ html.dark .habit-item {
   </div>
 </section>
 
+<!-- STATISTICS & ANALYTICS -->
+
+<section id="analytics">
+  <h3 class="section-title">📊 Statistics & Analytics</h3>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>📋 Task Statistics</h3>
+      <h2 id="analyticsTaskRate">0%</h2>
+      <p id="analyticsTaskDetail">0 completed / 0 total</p>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Habit Statistics</h3>
+      <h2 id="analyticsHabitRate">0%</h2>
+      <p id="analyticsHabitDetail">0 completed / 0 total today</p>
+    </div>
+
+    <div class="card">
+      <h3>💰 Financial Overview</h3>
+      <p>Total Income</p>
+      <h3 id="analyticsIncome">Rp0</h3>
+      <p>Total Expense</p>
+      <h3 id="analyticsExpense">Rp0</h3>
+      <p>Balance</p>
+      <h3 id="analyticsBalance">Rp0</h3>
+    </div>
+
+    <div class="card">
+      <h3>🗓️ Upcoming Schedule</h3>
+      <h2 id="analyticsEvents">0</h2>
+      <p>Events in the next 7 days</p>
+    </div>
+
+  </div>
+</section>
+  
 <!-- TASKS -->
 
 <section id="tasks">
@@ -1780,6 +1819,9 @@ function renderTransactions() {
     formatRupiah(totalExpense);
 
   document.getElementById("totalBalance").textContent =
+    formatRupiah(totalIncome - totalExpense);
+
+  document.getElementById("totalBalance2").textContent =
     formatRupiah(totalIncome - totalExpense);
 
   const list = document.getElementById("transactionList");
