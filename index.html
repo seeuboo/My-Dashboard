@@ -1066,7 +1066,7 @@ html.dark .bookmark-category {
     <textarea id="bookmarkDescription"
       placeholder="Description (optional)"></textarea>
 
-    <button class="action" onclick="addBookmark()">
+    <button class="action" id="bookmarkSubmit" onclick="addBookmark()">
       + Add Bookmark
     </button>
   </div>
@@ -1465,7 +1465,7 @@ html.dark .bookmark-category {
 </section>
 
 <footer>
-  My Dashboard v1.2 | Made by Me.
+  My Dashboard v1.2 | Made by Me :).
 </footer>
 
 </div>
@@ -2804,6 +2804,8 @@ let bookmarks = JSON.parse(
   localStorage.getItem("myBookmarks") || "[]"
 );
 
+let editingBookmarkId = null;
+
 function saveBookmarks() {
   localStorage.setItem(
     "myBookmarks",
@@ -2836,6 +2838,24 @@ function addBookmark() {
     return;
   }
 
+  if (editingBookmarkId !== null) {
+  const index = bookmarks.findIndex(
+    item => item.id === editingBookmarkId
+  );
+
+  if (index !== -1) {
+    bookmarks[index] = {
+      ...bookmarks[index],
+      name,
+      url: validUrl.href,
+      category: category || "General",
+      description
+    };
+  }
+
+  editingBookmarkId = null;
+
+} else {
   bookmarks.push({
     id: Date.now(),
     name,
@@ -2843,6 +2863,7 @@ function addBookmark() {
     category: category || "General",
     description
   });
+}
 
   saveBookmarks();
   renderBookmarks();
@@ -2851,6 +2872,7 @@ function addBookmark() {
   document.getElementById("bookmarkUrl").value = "";
   document.getElementById("bookmarkCategory").value = "";
   document.getElementById("bookmarkDescription").value = "";
+  document.getElementById("bookmarkSubmit").textContent = "+ Add Bookmark";
 }
 
 function renderBookmarks() {
@@ -2900,14 +2922,34 @@ function renderBookmarks() {
       "noopener,noreferrer"
     );
 
+    const editButton = document.createElement("button");
+    editButton.textContent = "Edit";
+    editButton.onclick = () => editBookmark(bookmark.id);
+
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
     deleteButton.onclick = () => deleteBookmark(bookmark.id);
 
-    actions.append(openButton, deleteButton);
+    actions.append(openButton, editButton, deleteButton);
     item.append(info, actions);
     list.appendChild(item);
   });
+}
+
+function editBookmark(id) {
+  const bookmark = bookmarks.find(item => item.id === id);
+
+  if (!bookmark) return;
+
+  document.getElementById("bookmarkName").value = bookmark.name;
+  document.getElementById("bookmarkUrl").value = bookmark.url;
+  document.getElementById("bookmarkCategory").value = bookmark.category;
+  document.getElementById("bookmarkDescription").value = bookmark.description;
+
+  editingBookmarkId = id;
+
+  document.getElementById("bookmarkName").focus();
+  document.getElementById("bookmarkSubmit").textContent = "Update Bookmark";
 }
 
 function deleteBookmark(id) {
