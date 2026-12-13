@@ -751,6 +751,9 @@ html.dark .habit-item {
   <button onclick="showSection('analytics')">
   📊<br>Analytics
   </button>
+  <button onclick="showSection('journal')">
+  📝<br>Daily Journal
+  </button>
 
 </section>
 
@@ -840,6 +843,55 @@ html.dark .habit-item {
       <p>Events in the next 7 days</p>
     </div>
 
+  </div>
+</section>
+
+<!-- DAILY JOURNAL -->
+<section id="journal">
+  <h3 class="section-title">📝 Daily Journal</h3>
+
+  <div class="card">
+    <h3>Write a Journal</h3>
+
+    <input
+      type="text"
+      id="journalTitle"
+      placeholder="Journal title..."
+    >
+
+    <input
+      type="date"
+      id="journalDate"
+    >
+
+    <select id="journalMood">
+      <option value="😊">😊 Happy</option>
+      <option value="😐">😐 Normal</option>
+      <option value="😔">😔 Sad</option>
+      <option value="😡">😡 Angry</option>
+      <option value="😴">😴 Tired</option>
+      <option value="🤩">🤩 Excited</option>
+    </select>
+
+    <textarea
+      id="journalContent"
+      placeholder="How was your day?"
+      rows="6"
+    ></textarea>
+
+    <button onclick="addJournal()">Save Journal</button>
+  </div>
+
+  <div class="card">
+    <h3>📚 Journal History</h3>
+    <input
+      type="text"
+      id="journalSearch"
+      placeholder="Search journals..."
+      oninput="renderJournals()"
+    >
+
+    <div id="journalList"></div>
   </div>
 </section>
   
@@ -1326,6 +1378,94 @@ notesInput.addEventListener("input", () => {
     "Saved ✓";
 });
 
+
+// DAILY JOURNAL
+
+let journals = JSON.parse(
+  localStorage.getItem("myJournals") || "[]"
+);
+
+function saveJournals() {
+  localStorage.setItem("myJournals", JSON.stringify(journals));
+}
+
+function addJournal() {
+  const title = document.getElementById("journalTitle").value.trim();
+  const date = document.getElementById("journalDate").value;
+  const mood = document.getElementById("journalMood").value;
+  const content = document.getElementById("journalContent").value.trim();
+
+  if (!title || !date || !content) {
+    alert("Please fill in the title, date, and content!");
+    return;
+  }
+
+  journals.push({
+    id: Date.now(),
+    title,
+    date,
+    mood,
+    content
+  });
+
+  saveJournals();
+  renderJournals();
+
+  document.getElementById("journalTitle").value = "";
+  document.getElementById("journalContent").value = "";
+}
+
+function journalEscapeHTML(text) {
+  return String(text).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function renderJournals() {
+  const list = document.getElementById("journalList");
+  const search = document.getElementById("journalSearch").value.toLowerCase();
+
+  const filtered = journals
+    .filter(journal =>
+      journal.title.toLowerCase().includes(search) ||
+      journal.content.toLowerCase().includes(search)
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<p class="empty-message">No journals found.</p>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(journal => `
+    <div class="card">
+      <h3>${journalEscapeHTML(journal.title)}</h3>
+      <p>${journalEscapeHTML(journal.date)} · ${journalEscapeHTML(journal.mood)}</p>
+      <p>${journalEscapeHTML(journal.content).replace(/\n/g, "<br>")}</p>
+      <button class="delete-transaction" onclick="deleteJournal(${Number(journal.id)})">
+        Delete
+      </button>
+    </div>
+  `).join("");
+}
+
+function deleteJournal(id) {
+  if (!confirm("Delete this journal?")) return;
+
+  journals = journals.filter(journal => journal.id !== id);
+
+  saveJournals();
+  renderJournals();
+}
+
+document.getElementById("journalDate").value =
+  localDateKey(new Date());
+
+renderJournals();
 
 // NAVIGATION
 
