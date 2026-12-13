@@ -689,6 +689,196 @@ html.dark .habit-item {
   }
 }
 
+/* WEATHER WIDGET */
+
+.weather-card {
+  margin-bottom: 20px;
+}
+
+.weather-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.weather-heading p {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.weather-refresh {
+  padding: 9px 12px;
+  border: 1px solid #e1e4e9;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  cursor: pointer;
+}
+
+.weather-search {
+  display: flex;
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.weather-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.weather-search button {
+  margin: 8px 0;
+}
+
+.weather-status {
+  color: #858b98;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.weather-current {
+  padding: 18px;
+  background: #f3f6fb;
+  border-radius: 13px;
+  margin-top: 12px;
+}
+
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.weather-icon {
+  font-size: 48px;
+}
+
+.weather-temperature {
+  font-size: 35px;
+  font-weight: bold;
+}
+
+.weather-description {
+  color: #858b98;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.weather-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.weather-detail {
+  background: white;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.weather-detail small {
+  display: block;
+  color: #858b98;
+  margin-bottom: 6px;
+}
+
+.weather-detail strong {
+  font-size: 14px;
+}
+
+.weather-forecast-title {
+  margin: 22px 0 12px;
+}
+
+.weather-forecast {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.weather-day {
+  text-align: center;
+  padding: 12px 5px;
+  background: #f3f6fb;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.weather-day small {
+  display: block;
+  color: #858b98;
+  font-size: 11px;
+}
+
+.weather-day-icon {
+  font-size: 23px;
+  margin: 10px 0;
+}
+
+.weather-day strong {
+  font-size: 12px;
+  display: block;
+}
+
+.weather-day p {
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.weather-result {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px;
+  margin-bottom: 6px;
+  border: 1px solid #e1e4e9;
+  background: white;
+  color: inherit;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.weather-result:hover {
+  background: #edf4ff;
+}
+
+html.dark .weather-current,
+html.dark .weather-day {
+  background: #111827;
+}
+
+html.dark .weather-detail,
+html.dark .weather-result,
+html.dark .weather-refresh {
+  background: #1f2937;
+  color: white;
+  border-color: #374151;
+}
+
+html.dark .weather-result:hover {
+  background: #374151;
+}
+
+@media (max-width: 600px) {
+  .weather-forecast {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .weather-details {
+    grid-template-columns: 1fr;
+  }
+
+  .weather-search {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .weather-search button {
+    margin-top: 0;
+  }
+}
 
 </style>
 
@@ -717,6 +907,45 @@ html.dark .habit-item {
   <p>Your personal space, all in one place.</p>
   <div class="clock" id="clock">00:00:00</div>
   <div class="date" id="date">Loading date...</div>
+</section>
+
+<!-- WEATHER WIDGET -->
+
+<section class="card weather-card" id="weatherWidget">
+  <div class="weather-heading">
+    <div>
+      <h3>🌦️ Weather</h3>
+      <p id="weatherLocation">Jatisari, Karawang</p>
+    </div>
+
+    <button class="weather-refresh" onclick="loadWeather()">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <div class="weather-search">
+    <input
+      type="text"
+      id="weatherSearch"
+      placeholder="Search city or district..."
+    >
+
+    <button class="action" onclick="searchWeatherLocation()">
+      Search
+    </button>
+  </div>
+
+  <div id="weatherSearchResults"></div>
+
+  <div id="weatherStatus" class="weather-status">
+    Loading weather...
+  </div>
+
+  <div id="weatherCurrent" class="weather-current"></div>
+
+  <h3 class="weather-forecast-title">7-Day Forecast</h3>
+
+  <div id="weatherForecast" class="weather-forecast"></div>
 </section>
 
 <h3 class="section-title">Overview</h3>
@@ -753,6 +982,9 @@ html.dark .habit-item {
   </button>
   <button onclick="showSection('journal')">
   📝<br>Daily Journal
+  </button>
+  <button onclick="showSection('weatherWidget')">
+  🌦️<br>Weather
   </button>
 
 </section>
@@ -2156,6 +2388,282 @@ function toggleTheme() {
 applyTheme(
   localStorage.getItem("myTheme") || "light"
 );
+
+// WEATHER WIDGET
+
+let selectedWeatherLocation = {
+  name: "Jatisari",
+  admin2: "Kabupaten Karawang",
+  admin1: "Jawa Barat",
+  latitude: -6.371755,
+  longitude: 107.522040,
+  timezone: "Asia/Jakarta"
+};
+
+function getWeatherInfo(code) {
+  const weatherCodes = {
+    0: ["☀️", "Cerah"],
+    1: ["🌤️", "Cerah berawan"],
+    2: ["⛅", "Berawan sebagian"],
+    3: ["☁️", "Mendung"],
+    45: ["🌫️", "Berkabut"],
+    48: ["🌫️", "Kabut tebal"],
+    51: ["🌦️", "Gerimis ringan"],
+    53: ["🌦️", "Gerimis"],
+    55: ["🌧️", "Gerimis lebat"],
+    61: ["🌧️", "Hujan ringan"],
+    63: ["🌧️", "Hujan"],
+    65: ["🌧️", "Hujan lebat"],
+    71: ["🌨️", "Salju ringan"],
+    73: ["🌨️", "Salju"],
+    75: ["❄️", "Salju lebat"],
+    80: ["🌦️", "Hujan lokal"],
+    81: ["🌧️", "Hujan lokal"],
+    82: ["⛈️", "Hujan deras"],
+    95: ["⛈️", "Badai petir"],
+    96: ["⛈️", "Badai petir"],
+    99: ["⛈️", "Badai petir"]
+  };
+
+  return weatherCodes[code] || ["🌡️", "Tidak diketahui"];
+}
+
+function getWeatherPlaceName(location) {
+  return [
+    location.name,
+    location.admin2,
+    location.admin1
+  ].filter(Boolean).join(", ");
+}
+
+async function loadWeather() {
+  const status = document.getElementById("weatherStatus");
+  const current = document.getElementById("weatherCurrent");
+  const forecast = document.getElementById("weatherForecast");
+
+  status.textContent = "Loading weather...";
+  current.innerHTML = "";
+  forecast.innerHTML = "";
+
+  const location = selectedWeatherLocation;
+
+  document.getElementById("weatherLocation").textContent =
+    getWeatherPlaceName(location);
+
+  try {
+    const params = new URLSearchParams({
+      latitude: location.latitude,
+      longitude: location.longitude,
+      current: [
+        "temperature_2m",
+        "relative_humidity_2m",
+        "apparent_temperature",
+        "weather_code",
+        "wind_speed_10m"
+      ].join(","),
+      daily: [
+        "weather_code",
+        "temperature_2m_max",
+        "temperature_2m_min",
+        "precipitation_probability_max"
+      ].join(","),
+      forecast_days: "7",
+      timezone: location.timezone || "auto"
+    });
+
+    const response = await fetch(
+      "https://api.open-meteo.com/v1/forecast?" + params
+    );
+
+    if (!response.ok) {
+      throw new Error("Weather API error");
+    }
+
+    const data = await response.json();
+
+    const now = data.current;
+    const info = getWeatherInfo(now.weather_code);
+
+    status.textContent =
+      "Last updated: " +
+      new Date().toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+
+    current.innerHTML = `
+      <div class="weather-main">
+        <div class="weather-icon">${info[0]}</div>
+
+        <div>
+          <div class="weather-temperature">
+            ${Math.round(now.temperature_2m)}°C
+          </div>
+
+          <div class="weather-description">
+            ${info[1]} · Feels like
+            ${Math.round(now.apparent_temperature)}°C
+          </div>
+        </div>
+      </div>
+
+      <div class="weather-details">
+        <div class="weather-detail">
+          <small>💧 Humidity</small>
+          <strong>${now.relative_humidity_2m}%</strong>
+        </div>
+
+        <div class="weather-detail">
+          <small>💨 Wind</small>
+          <strong>${now.wind_speed_10m} km/h</strong>
+        </div>
+
+        <div class="weather-detail">
+          <small>🌡️ Temperature</small>
+          <strong>${now.temperature_2m}°C</strong>
+        </div>
+      </div>
+    `;
+
+    const daily = data.daily;
+
+    forecast.innerHTML = daily.time.map((date, index) => {
+      const day = new Date(date + "T12:00:00")
+        .toLocaleDateString("id-ID", {
+          weekday: "short"
+        });
+
+      const dayInfo = getWeatherInfo(
+        daily.weather_code[index]
+      );
+
+      return `
+        <div class="weather-day">
+          <small>${index === 0 ? "Today" : day}</small>
+
+          <div class="weather-day-icon">
+            ${dayInfo[0]}
+          </div>
+
+          <strong>
+            ${Math.round(daily.temperature_2m_max[index])}°
+            /
+            ${Math.round(daily.temperature_2m_min[index])}°
+          </strong>
+
+          <p>
+            💧 ${daily.precipitation_probability_max[index] ?? 0}%
+          </p>
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    status.textContent =
+      "Unable to load weather. Check your internet connection.";
+
+    console.error("Weather error:", error);
+  }
+}
+
+
+// SEARCH WEATHER LOCATION
+
+async function searchWeatherLocation() {
+  const input = document.getElementById("weatherSearch");
+  const results = document.getElementById("weatherSearchResults");
+
+  const query = input.value.trim();
+
+  if (query.length < 2) {
+    results.textContent = "Enter at least 2 characters.";
+    return;
+  }
+
+  results.textContent = "Searching locations...";
+
+  try {
+    const params = new URLSearchParams({
+      name: query,
+      count: "8",
+      language: "id",
+      format: "json"
+    });
+
+    const response = await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?" + params
+    );
+
+    if (!response.ok) {
+      throw new Error("Location search failed");
+    }
+
+    const data = await response.json();
+
+    results.innerHTML = "";
+
+    if (!data.results || data.results.length === 0) {
+      results.textContent = "No locations found.";
+      return;
+    }
+
+    data.results.forEach(location => {
+      const button = document.createElement("button");
+
+      button.className = "weather-result";
+
+      const place = [
+        location.name,
+        location.admin3,
+        location.admin2,
+        location.admin1,
+        location.country
+      ].filter(Boolean);
+
+      button.textContent = place.join(", ");
+
+      button.addEventListener("click", () => {
+        selectedWeatherLocation = {
+          name: location.name,
+          admin2: location.admin2,
+          admin1: location.admin1,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          timezone: location.timezone || "auto"
+        };
+
+        results.innerHTML = "";
+        input.value = "";
+
+        loadWeather();
+      });
+
+      results.appendChild(button);
+    });
+
+  } catch (error) {
+    results.textContent =
+      "Location search failed. Check your internet connection.";
+
+    console.error("Location search error:", error);
+  }
+}
+
+
+// SEARCH WITH ENTER
+
+document.getElementById("weatherSearch")
+  .addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      searchWeatherLocation();
+    }
+  });
+
+
+// LOAD DEFAULT WEATHER
+
+loadWeather();
+
 </script>
 
 <script>
