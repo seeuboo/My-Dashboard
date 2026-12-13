@@ -1054,6 +1054,31 @@ html.dark .backup-option {
   </div>
 </header>
 
+<!-- ACCOUNT LOGIN -->
+<section class="card" id="authSection">
+  <h3>🔐 My Account</h3>
+  <p>Login or create an account to sync your dashboard.</p>
+
+  <input
+    type="email"
+    id="authEmail"
+    placeholder="Email address"
+  >
+
+  <input
+    type="password"
+    id="authPassword"
+    placeholder="Password"
+  >
+
+  <button onclick="signIn()">Login</button>
+  <button onclick="signUp()">Register</button>
+  <button onclick="signOut()">Logout</button>
+
+  <p id="authMessage"></p>
+  <p id="accountStatus">Status: Not logged in</p>
+</section>
+
 <section class="hero">
   <h1>Welcome back! 👋</h1>
   <p>Your personal space, all in one place.</p>
@@ -1671,6 +1696,8 @@ function saveHabits() {
     "myHabits",
     JSON.stringify(habits)
   );
+
+  scheduleCloudSave();
 }
 
 function getHabitStreak(habit) {
@@ -1853,6 +1880,7 @@ let tasks = JSON.parse(
 
 function saveTasks() {
   localStorage.setItem("myTasks", JSON.stringify(tasks));
+  scheduleCloudSave();
 }
 
 function renderTasks() {
@@ -1920,6 +1948,8 @@ notesInput.value = localStorage.getItem("myNotes") || "";
 notesInput.addEventListener("input", () => {
   localStorage.setItem("myNotes", notesInput.value);
 
+  scheduleCloudSave();
+
   document.getElementById("saveStatus").textContent =
     "Saved ✓";
 });
@@ -1933,6 +1963,7 @@ let journals = JSON.parse(
 
 function saveJournals() {
   localStorage.setItem("myJournals", JSON.stringify(journals));
+  scheduleCloudSave();
 }
 
 function addJournal() {
@@ -2069,6 +2100,7 @@ document.getElementById("eventDate").value = selectedDate;
 
 function saveEvents() {
   localStorage.setItem("myEvents", JSON.stringify(events));
+  scheduleCloudSave();
 }
 
 function changeMonth(amount) {
@@ -2406,6 +2438,8 @@ function updateWheel() {
     JSON.stringify(wheelOptions)
   );
 
+  scheduleCloudSave();
+
   wheelRotation = 0;
   wheelResult.textContent = "Ready to spin!";
 
@@ -2498,6 +2532,8 @@ function saveTransactions() {
     "myTransactions",
     JSON.stringify(transactions)
   );
+
+  scheduleCloudSave();
 }
 
 function renderTransactions() {
@@ -2991,6 +3027,8 @@ function saveBookmarks() {
     "myBookmarks",
     JSON.stringify(bookmarks)
   );
+
+  scheduleCloudSave();
 }
 
 function addBookmark() {
@@ -3501,7 +3539,7 @@ function generateCryptoNews() {
 
 setInterval(generateCryptoNews, 30000);
 
-const SUPABASE_URL = "https://tjwmxgexcmzlzsrmdwsr.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://tjwmxgexcmzlzsrmdwsr.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_KavHh8LWJqvyC-w7ugUocA_PAgiRCPE";
 
 const supabaseClient = window.supabase.createClient(
@@ -3510,6 +3548,215 @@ const supabaseClient = window.supabase.createClient(
 );
 
 console.log("Supabase connected!");
+
+// CLOUD SYNC CONFIG
+const dashboardKeys = [
+  "myHabits",
+  "myTasks",
+  "myNotes",
+  "myJournals",
+  "myEvents",
+  "wheelOptions",
+  "myTransactions",
+  "myBookmarks"
+];
+
+function getDashboardData() {
+  const data = {};
+
+  dashboardKeys.forEach(key => {
+    data[key] = localStorage.getItem(key);
+  });
+
+  return data;
+}
+
+function applyDashboardData(data) {
+  if (!data) return;
+
+  dashboardKeys.forEach(key => {
+    if (data[key] !== null && data[key] !== undefined) {
+      localStorage.setItem(key, data[key]);
+    } else {
+      localStorage.removeItem(key);
+    }
+  });
+}
+
+async function saveDashboardToCloud() {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+
+  if (!user) return false;
+
+  const { error } = await supabaseClient
+    .from("dashboard_data")
+    .upsert({
+      user_id: user.id,
+      data: getDashboardData(),
+      updated_at: new Date().toISOString()
+    });
+
+  if (error) {
+    console.error("Cloud save failed:", error.message);
+    return false;
+  }
+
+  console.log("Dashboard synced to cloud!");
+  return true;
+}
+
+async function loadDashboardFromCloud(user) {
+  const { data, error } = await supabaseClient
+    .from("dashboard_data")
+    .select("data")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Cloud load failed:", error.message);
+    return;
+  }
+
+  if (data) {
+    applyDashboardData(data.data);
+    console.log("Dashboard loaded from cloud!");
+  } else {
+    const migrate = confirm(
+      "Akun ini belum punya data cloud. Pindahkan data dashboard di browser ini ke akun tersebut?"
+    );
+
+    if (migrate) {
+  const saved = await saveDashboardToCloud();
+
+   if (!saved) {
+     document.getElementById("authMessage").textContent =
+        "Cloud migration failed! Data lokal tetap aman.";
+     return;
+   }
+  } else {
+   applyDashboardData({});
+  }
+}
+  sessionStorage.setItem("dashboardJustLoaded", user.id);
+  location.reload();
+}
+
+let cloudSaveTimer;
+
+function scheduleCloudSave() {
+  clearTimeout(cloudSaveTimer);
+
+  cloudSaveTimer = setTimeout(() => {
+    saveDashboardToCloud();
+  }, 1500);
+}
+
+async function signUp() {
+  const email = document.getElementById("authEmail").value;
+  const password = document.getElementById("authPassword").value;
+  const message = document.getElementById("authMessage");
+
+  if (!email || !password) {
+    message.textContent = "Isi email dan password dulu!";
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Registration successful! Check your email if confirmation is required.";
+}
+
+async function signIn() {
+  const email = document.getElementById("authEmail").value;
+  const password = document.getElementById("authPassword").value;
+  const message = document.getElementById("authMessage");
+
+  if (!email || !password) {
+    message.textContent = "Isi email dan password dulu!";
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Login successful! Welcome!";
+  console.log("Logged in:", data.user.email);
+
+  await checkLoginStatus();
+}
+
+async function signOut() {
+  clearTimeout(cloudSaveTimer);
+
+  const saved = await saveDashboardToCloud();
+
+  if (!saved) {
+    document.getElementById("authMessage").textContent =
+      "Logout cancelled. Cloud save failed!";
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    document.getElementById("authMessage").textContent = error.message;
+    return;
+  }
+
+  dashboardKeys.forEach(key => {
+    localStorage.removeItem(key);
+  });
+
+  sessionStorage.removeItem("dashboardJustLoaded");
+
+  document.getElementById("authMessage").textContent = "Logged out!";
+  location.reload();
+}
+
+async function checkLoginStatus() {
+  const { data } = await supabaseClient.auth.getSession();
+  const status = document.getElementById("accountStatus");
+
+  if (data.session) {
+    const user = data.session.user;
+
+    status.textContent = "Status: Logged in as " + user.email;
+
+    const loadedUser = sessionStorage.getItem("dashboardJustLoaded");
+
+    if (loadedUser !== user.id) {
+      await loadDashboardFromCloud(user);
+    }
+  } else {
+    status.textContent = "Status: Not logged in";
+  }
+}
+
+checkLoginStatus();
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  const status = document.getElementById("accountStatus");
+
+  if (session) {
+    status.textContent = "Status: Logged in as " + session.user.email;
+  } else {
+    status.textContent = "Status: Not logged in";
+  }
+});
 
 </script>
 
