@@ -12,6 +12,8 @@
   }
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 * {
   box-sizing: border-box;
@@ -3499,6 +3501,15 @@ function generateCryptoNews() {
 
 setInterval(generateCryptoNews, 30000);
 
+const SUPABASE_URL = "https://tjwmxgexcmzlzsrmdwsr.supabase.co/rest/v1/";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_KavHh8LWJqvyC-w7ugUocA_PAgiRCPE";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+console.log("Supabase connected!");
 
 </script>
 
