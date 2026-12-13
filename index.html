@@ -880,6 +880,101 @@ html.dark .weather-result:hover {
   }
 }
 
+/* BOOKMARK MANAGER */
+
+.bookmark-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.bookmark-form input,
+.bookmark-form textarea {
+  width: 100%;
+}
+
+.bookmark-form textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+#bookmarkSearch {
+  width: 100%;
+  margin: 10px 0 15px;
+}
+
+.bookmark-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e1e4e9;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.bookmark-info {
+  min-width: 0;
+}
+
+.bookmark-info h4 {
+  margin-bottom: 5px;
+}
+
+.bookmark-info p {
+  font-size: 13px;
+  color: #858b98;
+  margin-bottom: 5px;
+}
+
+.bookmark-category {
+  display: inline-block;
+  font-size: 11px;
+  padding: 4px 8px;
+  background: #edf4ff;
+  color: #3478d4;
+  border-radius: 6px;
+}
+
+.bookmark-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bookmark-actions button {
+  padding: 7px 10px;
+  border: 1px solid #e1e4e9;
+  border-radius: 7px;
+  background: white;
+  color: inherit;
+  cursor: pointer;
+}
+
+html.dark .bookmark-item {
+  border-color: #374151;
+}
+
+html.dark .bookmark-actions button {
+  background: #1f2937;
+  border-color: #374151;
+  color: white;
+}
+
+html.dark .bookmark-category {
+  background: #1e3a5f;
+  color: #93c5fd;
+}
+
+@media (max-width: 500px) {
+  .bookmark-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -948,6 +1043,42 @@ html.dark .weather-result:hover {
   <div id="weatherForecast" class="weather-forecast"></div>
 </section>
 
+<!-- BOOKMARK MANAGER -->
+<section class="card" id="bookmarkManager">
+
+  <div class="section-header">
+    <div>
+      <h3>🔖 Bookmark Manager</h3>
+      <p>Save your favorite websites.</p>
+    </div>
+  </div>
+
+  <div class="bookmark-form">
+    <input type="text" id="bookmarkName"
+      placeholder="Website name">
+
+    <input type="url" id="bookmarkUrl"
+      placeholder="https://example.com">
+
+    <input type="text" id="bookmarkCategory"
+      placeholder="Category (e.g. Study)">
+
+    <textarea id="bookmarkDescription"
+      placeholder="Description (optional)"></textarea>
+
+    <button class="action" onclick="addBookmark()">
+      + Add Bookmark
+    </button>
+  </div>
+
+  <input type="text" id="bookmarkSearch"
+    placeholder="🔍 Search bookmarks..."
+    oninput="renderBookmarks()">
+
+  <div id="bookmarkList"></div>
+
+</section>
+
 <h3 class="section-title">Overview</h3>
 
 <section class="grid">
@@ -985,6 +1116,9 @@ html.dark .weather-result:hover {
   </button>
   <button onclick="showSection('weatherWidget')">
   🌦️<br>Weather
+  </button>
+  <button onclick="showSection('bookmarkManager')">
+  🔖<br>Bookmarks
   </button>
 
 </section>
@@ -2663,6 +2797,129 @@ document.getElementById("weatherSearch")
 // LOAD DEFAULT WEATHER
 
 loadWeather();
+
+// BOOKMARK MANAGER
+
+let bookmarks = JSON.parse(
+  localStorage.getItem("myBookmarks") || "[]"
+);
+
+function saveBookmarks() {
+  localStorage.setItem(
+    "myBookmarks",
+    JSON.stringify(bookmarks)
+  );
+}
+
+function addBookmark() {
+  const name = document.getElementById("bookmarkName").value.trim();
+  const url = document.getElementById("bookmarkUrl").value.trim();
+  const category = document.getElementById("bookmarkCategory").value.trim();
+  const description = document.getElementById("bookmarkDescription").value.trim();
+
+  if (!name || !url) {
+    alert("Website name and URL are required!");
+    return;
+  }
+
+  let validUrl;
+
+  try {
+    validUrl = new URL(url);
+  } catch {
+    alert("Please enter a valid URL!");
+    return;
+  }
+
+  if (!["http:", "https:"].includes(validUrl.protocol)) {
+    alert("Only HTTP and HTTPS links are allowed!");
+    return;
+  }
+
+  bookmarks.push({
+    id: Date.now(),
+    name,
+    url: validUrl.href,
+    category: category || "General",
+    description
+  });
+
+  saveBookmarks();
+  renderBookmarks();
+
+  document.getElementById("bookmarkName").value = "";
+  document.getElementById("bookmarkUrl").value = "";
+  document.getElementById("bookmarkCategory").value = "";
+  document.getElementById("bookmarkDescription").value = "";
+}
+
+function renderBookmarks() {
+  const list = document.getElementById("bookmarkList");
+  const search = document.getElementById("bookmarkSearch").value.toLowerCase();
+
+  list.innerHTML = "";
+
+  const filtered = bookmarks.filter(bookmark =>
+    bookmark.name.toLowerCase().includes(search) ||
+    bookmark.category.toLowerCase().includes(search) ||
+    bookmark.description.toLowerCase().includes(search)
+  );
+
+  if (filtered.length === 0) {
+    list.innerHTML = "<p>No bookmarks found.</p>";
+    return;
+  }
+
+  filtered.forEach(bookmark => {
+    const item = document.createElement("div");
+    item.className = "bookmark-item";
+
+    const info = document.createElement("div");
+    info.className = "bookmark-info";
+
+    const title = document.createElement("h4");
+    title.textContent = bookmark.name;
+
+    const description = document.createElement("p");
+    description.textContent = bookmark.description;
+
+    const category = document.createElement("span");
+    category.className = "bookmark-category";
+    category.textContent = bookmark.category;
+
+    info.append(title, description, category);
+
+    const actions = document.createElement("div");
+    actions.className = "bookmark-actions";
+
+    const openButton = document.createElement("button");
+    openButton.textContent = "Open";
+    openButton.onclick = () => window.open(
+      bookmark.url,
+      "_blank",
+      "noopener,noreferrer"
+    );
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
+    deleteButton.onclick = () => deleteBookmark(bookmark.id);
+
+    actions.append(openButton, deleteButton);
+    item.append(info, actions);
+    list.appendChild(item);
+  });
+}
+
+function deleteBookmark(id) {
+  if (!confirm("Delete this bookmark?")) return;
+
+  bookmarks = bookmarks.filter(bookmark => bookmark.id !== id);
+
+  saveBookmarks();
+  renderBookmarks();
+}
+
+renderBookmarks();
 
 </script>
 
