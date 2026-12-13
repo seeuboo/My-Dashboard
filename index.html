@@ -1143,6 +1143,108 @@ html.dark .backup-option {
   margin: 10px 0;
 }
 
+/*  TRACKER */
+#gradeOverview {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 15px 0;
+}
+
+#gradeOverview p {
+  background: var(--card-bg, #f1f5f9);
+  padding: 14px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+#gradeForm {
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+#gradeForm input {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #aaa;
+}
+
+.grade-subject {
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.grade-subject h4 {
+  margin: 0 0 8px;
+}
+
+.grade-score-list {
+  margin: 12px 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.grade-score-list p {
+  margin: 6px 0;
+  padding: 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.grade-subject select {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #aaa;
+}
+
+.grade-progress {
+  width: 100%;
+  height: 10px;
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.grade-progress-fill {
+  height: 100%;
+  background: #22c55e;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.grade-chart-item {
+  margin: 15px 0;
+}
+
+.grade-chart-item p {
+  margin-bottom: 7px;
+  font-weight: bold;
+}
+
+.grade-chart-bar {
+  width: 100%;
+  height: 14px;
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.grade-chart-bar div {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1297,6 +1399,9 @@ html.dark .backup-option {
   <button onclick="showSection('xox')">
   ⭕<br>XOX
   </button>
+  <button onclick="showSection('grades')">
+  📊<br>Grades
+  </button>
 
 </section>
 
@@ -1335,6 +1440,57 @@ html.dark .backup-option {
       <p>Events in the next 7 days</p>
     </div>
 
+  </div>
+</section>
+
+<!-- GRADE TRACKER -->
+<section id="grades">
+  <h3 class="section-title">📊 Grade Tracker</h3>
+
+  <div class="card">
+    <h3>My Academic Performance</h3>
+
+    <div id="gradeOverview">
+      <p>Total Subjects: 0</p>
+      <p>Overall Average: -</p>
+    </div>
+
+    <div id="gradeSubjectList">
+      No subjects added yet.
+    </div>
+
+    <div class="card">
+  <h3>📈 Subject Performance Chart</h3>
+  <div id="gradeChart">
+    No data available.
+  </div>
+</div>
+
+    <button class="action" onclick="showGradeForm()">
+      ➕ Add Subject
+    </button>
+
+    <div id="gradeForm" style="display:none;">
+      <h3>Add Subject</h3>
+
+      <input
+        type="text"
+        id="gradeSubjectName"
+        placeholder="Subject name"
+      >
+
+      <input
+        type="number"
+        id="gradeTarget"
+        placeholder="Target grade"
+        min="1"
+        max="100"
+      >
+
+      <button class="action" onclick="addGradeSubject()">
+        Save Subject
+      </button>
+    </div>
   </div>
 </section>
 
@@ -3790,7 +3946,8 @@ const dashboardKeys = [
   "myEvents",
   "wheelOptions",
   "myTransactions",
-  "myBookmarks"
+  "myBookmarks",
+  "myGrades"
 ];
 
 function getDashboardData() {
@@ -4358,6 +4515,223 @@ function resetXox() {
   });
 
   document.getElementById("xoxStatus").textContent = "X's Turn";
+}
+
+// GRADE TRACKER DATA
+let grades = JSON.parse(
+  localStorage.getItem("myGrades") || "[]"
+);
+
+function saveGrades() {
+  localStorage.setItem("myGrades", JSON.stringify(grades));
+  scheduleCloudSave();
+}
+
+function showGradeForm() {
+  const form = document.getElementById("gradeForm");
+
+  form.style.display =
+    form.style.display === "none" ? "block" : "none";
+}
+
+function addGradeSubject() {
+  const name = document.getElementById("gradeSubjectName").value.trim();
+  const target = Number(document.getElementById("gradeTarget").value);
+
+  if (!name || document.getElementById("gradeTarget").value === "") {
+    alert("Isi nama mata pelajaran dan target nilai!");
+    return;
+  }
+
+  if (target < 1 || target > 100) {
+    alert("Target nilai harus 1 sampai 100!");
+    return;
+  }
+
+  const exists = grades.some(
+    subject => subject.name.toLowerCase() === name.toLowerCase()
+  );
+
+  if (exists) {
+    alert("Mata pelajaran ini sudah ada!");
+    return;
+  }
+
+  grades.push({
+    id: Date.now(),
+    name: name,
+    target: target,
+    scores: []
+  });
+
+  saveGrades();
+  renderGradeSubjects();
+
+  document.getElementById("gradeSubjectName").value = "";
+  document.getElementById("gradeTarget").value = "";
+  document.getElementById("gradeForm").style.display = "none";
+}
+
+function renderGradeSubjects() {
+  const list = document.getElementById("gradeSubjectList");
+  const overview = document.getElementById("gradeOverview");
+
+  if (grades.length === 0) {
+    list.innerHTML = "No subjects added yet.";
+    overview.innerHTML = `
+      <p>Total Subjects: 0</p>
+      <p>Overall Average: -</p>
+    `;
+    return;
+  }
+
+  const allScores = grades.flatMap(subject => subject.scores);
+  const overallAverage = allScores.length
+    ? (allScores.reduce((sum, score) => sum + score.value, 0) / allScores.length).toFixed(2)
+    : "-";
+
+  overview.innerHTML = `
+    <p>Total Subjects: ${grades.length}</p>
+    <p>Overall Average: ${overallAverage}</p>
+  `;
+
+  list.innerHTML = grades.map(subject => {
+    const average = subject.scores.length
+      ? (subject.scores.reduce((sum, score) => sum + score.value, 0) / subject.scores.length).toFixed(2)
+      : "-";
+
+    return `
+      <div class="grade-subject">
+        <h4>${subject.name}</h4>
+        <button class="action" onclick="deleteGradeSubject(${subject.id})">
+       🗑️ Delete Subject
+        </button>
+        <p>Target: ${subject.target}</p>
+        <p>Average: ${average}</p>
+        <div class="grade-progress">
+  <div
+    class="grade-progress-fill"
+    style="width: ${average === "-" ? 0 : Math.min(Number(average) / subject.target * 100, 100)}%"
+  ></div>
+</div>
+
+<p>
+  Target Progress:
+  ${average === "-" ? "0" : (Number(average) / subject.target * 100).toFixed(1)}%
+</p>
+        <p>Assessments: ${subject.scores.length}</p>
+        <div class="grade-score-list">
+  ${
+    subject.scores.length
+      ? subject.scores.map((score, index) =>
+  `<p>
+    ${score.type}: ${score.value}
+    <button class="action" onclick="deleteAssessment(${subject.id}, ${index})">
+      🗑️
+    </button>
+  </p>`
+).join("")
+      : "<p>No scores yet.</p>"
+  }
+</div>
+        <button class="action" onclick="showAssessmentForm(${subject.id})">
+  ➕ Add Score
+</button>
+
+<div id="assessmentForm-${subject.id}" style="display:none;">
+  <select id="assessmentType-${subject.id}">
+    <option value="Assignment">Assignment</option>
+    <option value="Quiz">Quiz</option>
+    <option value="Exam">Exam</option>
+  </select>
+
+  <input
+    type="number"
+    id="assessmentScore-${subject.id}"
+    placeholder="Score (0-100)"
+    min="0"
+    max="100"
+  >
+
+  <button class="action" onclick="addAssessment(${subject.id})">
+    Save Score
+  </button>
+</div>
+      </div>
+    `;
+  }).join("");
+
+    const chart = document.getElementById("gradeChart");
+
+  chart.innerHTML = grades.map(subject => {
+    const average = subject.scores.length
+      ? subject.scores.reduce((sum, score) => sum + score.value, 0) / subject.scores.length
+      : 0;
+
+    return `
+      <div class="grade-chart-item">
+        <p>${subject.name} (${average.toFixed(1)})</p>
+        <div class="grade-chart-bar">
+          <div style="width: ${average}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+renderGradeSubjects();
+
+function showAssessmentForm(id) {
+  const form = document.getElementById(`assessmentForm-${id}`);
+
+  form.style.display =
+    form.style.display === "none" ? "block" : "none";
+}
+
+function addAssessment(id) {
+  const subject = grades.find(item => item.id === id);
+
+  const type = document.getElementById(`assessmentType-${id}`).value;
+  const input = document.getElementById(`assessmentScore-${id}`);
+  const value = Number(input.value);
+
+  if (input.value === "" || value < 0 || value > 100) {
+    alert("Nilai harus diisi antara 0 sampai 100!");
+    return;
+  }
+
+  subject.scores.push({
+    type: type,
+    value: value,
+    date: new Date().toISOString()
+  });
+
+  saveGrades();
+  renderGradeSubjects();
+}
+
+function deleteGradeSubject(id) {
+  const confirmDelete = confirm(
+    "Delete this subject and all its scores?"
+  );
+
+  if (!confirmDelete) return;
+
+  grades = grades.filter(subject => subject.id !== id);
+
+  saveGrades();
+  renderGradeSubjects();
+}
+
+function deleteAssessment(subjectId, scoreIndex) {
+  const subject = grades.find(item => item.id === subjectId);
+
+  if (!subject) return;
+
+  subject.scores.splice(scoreIndex, 1);
+
+  saveGrades();
+  renderGradeSubjects();
 }
 
 </script>
