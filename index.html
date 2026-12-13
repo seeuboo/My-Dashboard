@@ -1245,6 +1245,53 @@ html.dark .backup-option {
   transition: width 0.4s ease;
 }
 
+/* CLASS SCHEDULE */
+#scheduleForm {
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+#scheduleForm input,
+#scheduleForm select {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #aaa;
+}
+
+.schedule-day {
+  margin: 15px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.schedule-day h4 {
+  margin: 0 0 12px;
+}
+
+.schedule-class {
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 10px;
+  background: var(--card-bg, #f1f5f9);
+  color: #1f2937;
+}
+
+.schedule-class h4 {
+  color: #111827;
+  margin: 0 0 8px;
+}
+
+.schedule-class p {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #374151;
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1340,6 +1387,52 @@ html.dark .backup-option {
   <div id="weatherForecast" class="weather-forecast"></div>
 </section>
 
+<!-- CLASS SCHEDULE -->
+<section id="schedule">
+  <h3 class="section-title">🗓️ Class Schedule</h3>
+
+  <div class="card">
+    <h3>Today's Classes</h3>
+    <div id="todaySchedule">
+      No classes scheduled today.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Weekly Timetable</h3>
+    <div id="weeklySchedule">
+      No schedule added yet.
+    </div>
+
+    <button class="action" onclick="showScheduleForm()">
+  ➕ Add Class
+</button>
+
+<div id="scheduleForm" style="display:none;">
+  <h3>Add New Class</h3>
+
+  <select id="scheduleDay">
+    <option value="Monday">Monday</option>
+    <option value="Tuesday">Tuesday</option>
+    <option value="Wednesday">Wednesday</option>
+    <option value="Thursday">Thursday</option>
+    <option value="Friday">Friday</option>
+  </select>
+
+  <input type="text" id="scheduleSubject" placeholder="Subject">
+
+  <input type="time" id="scheduleStart">
+  <input type="time" id="scheduleEnd">
+
+  <input type="text" id="scheduleTeacher" placeholder="Teacher">
+  <input type="text" id="scheduleRoom" placeholder="Room">
+
+  <button class="action" onclick="addScheduleClass()">
+    Save Class
+  </button>
+</div>
+</section>
+
 <h3 class="section-title">Overview</h3>
 
 <section class="grid">
@@ -1401,6 +1494,9 @@ html.dark .backup-option {
   </button>
   <button onclick="showSection('grades')">
   📊<br>Grades
+  </button>
+  <button onclick="showSection('schedule')">
+  🗓️<br>Schedule
   </button>
 
 </section>
@@ -3947,7 +4043,8 @@ const dashboardKeys = [
   "wheelOptions",
   "myTransactions",
   "myBookmarks",
-  "myGrades"
+  "myGrades",
+  "mySchedule"
 ];
 
 function getDashboardData() {
@@ -4733,6 +4830,162 @@ function deleteAssessment(subjectId, scoreIndex) {
   saveGrades();
   renderGradeSubjects();
 }
+
+function showScheduleForm() {
+  const form = document.getElementById("scheduleForm");
+
+  form.style.display =
+    form.style.display === "none" ? "block" : "none";
+}
+
+// CLASS SCHEDULE DATA
+let schedule = JSON.parse(
+  localStorage.getItem("mySchedule") || "[]"
+);
+
+function saveSchedule() {
+  localStorage.setItem("mySchedule", JSON.stringify(schedule));
+  scheduleCloudSave();
+}
+
+function addScheduleClass() {
+  const day = document.getElementById("scheduleDay").value;
+  const subject = document.getElementById("scheduleSubject").value.trim();
+  const start = document.getElementById("scheduleStart").value;
+  const end = document.getElementById("scheduleEnd").value;
+  const teacher = document.getElementById("scheduleTeacher").value.trim();
+  const room = document.getElementById("scheduleRoom").value.trim();
+
+  if (!subject || !start || !end) {
+    alert("Isi mata pelajaran dan jam pelajaran!");
+    return;
+  }
+
+  if (start >= end) {
+    alert("Jam selesai harus setelah jam mulai!");
+    return;
+  }
+
+  schedule.push({
+    id: Date.now(),
+    day,
+    subject,
+    start,
+    end,
+    teacher,
+    room
+  });
+
+  saveSchedule();
+  renderWeeklySchedule();
+  renderTodaySchedule();
+
+  document.getElementById("scheduleSubject").value = "";
+  document.getElementById("scheduleStart").value = "";
+  document.getElementById("scheduleEnd").value = "";
+  document.getElementById("scheduleTeacher").value = "";
+  document.getElementById("scheduleRoom").value = "";
+  document.getElementById("scheduleForm").style.display = "none";
+}
+
+function renderWeeklySchedule() {
+  const container = document.getElementById("weeklySchedule");
+
+  const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday"
+  ];
+
+  if (schedule.length === 0) {
+    container.innerHTML = "No schedule added yet.";
+    return;
+  }
+
+  container.innerHTML = days.map(day => {
+    const classes = schedule
+      .filter(item => item.day === day)
+      .sort((a, b) => a.start.localeCompare(b.start));
+
+    return `
+      <div class="schedule-day">
+        <h4>${day}</h4>
+
+        ${
+          classes.length
+            ? classes.map(item => `
+                <div class="schedule-class">
+                  <strong>${item.subject}</strong>
+                  <button class="action" onclick="deleteScheduleClass(${item.id})">
+  🗑️ Delete
+</button>
+                  <p>⏰ ${item.start} - ${item.end}</p>
+                  <p>👨‍🏫 ${item.teacher || "No teacher specified"}</p>
+                  <p>📍 ${item.room || "No room specified"}</p>
+                </div>
+              `).join("")
+            : "<p>No classes.</p>"
+        }
+      </div>
+    `;
+  }).join("");
+}
+
+function renderTodaySchedule() {
+  const container = document.getElementById("todaySchedule");
+
+  const dayNames = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ];
+
+  const today = dayNames[new Date().getDay()];
+
+  const classes = schedule
+    .filter(item => item.day === today)
+    .sort((a, b) => a.start.localeCompare(b.start));
+
+  if (classes.length === 0) {
+    container.innerHTML = "No classes scheduled today.";
+    return;
+  }
+
+  container.innerHTML = classes.map(item => `
+    <div class="schedule-class">
+      <strong>${item.subject}</strong>
+      <button class="action" onclick="deleteScheduleClass(${item.id})">
+  🗑️ Delete
+</button>
+      <p>⏰ ${item.start} - ${item.end}</p>
+      <p>👨‍🏫 ${item.teacher || "No teacher specified"}</p>
+      <p>📍 ${item.room || "No room specified"}</p>
+    </div>
+  `).join("");
+}
+
+function deleteScheduleClass(id) {
+  const confirmDelete = confirm(
+    "Delete this class from your schedule?"
+  );
+
+  if (!confirmDelete) return;
+
+  schedule = schedule.filter(item => item.id !== id);
+
+  saveSchedule();
+  renderWeeklySchedule();
+  renderTodaySchedule();
+}
+
+renderWeeklySchedule();
+renderTodaySchedule();
 
 </script>
 
