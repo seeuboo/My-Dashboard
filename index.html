@@ -975,6 +975,61 @@ html.dark .bookmark-category {
   }
 }
 
+/* BACKUP MANAGER */
+
+.backup-option {
+  padding: 16px;
+  border: 1px solid #e1e4e9;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+.backup-option h4 {
+  margin-bottom: 7px;
+}
+
+.backup-option p {
+  font-size: 13px;
+  color: #858b98;
+  margin-bottom: 14px;
+}
+
+.backup-option button {
+  margin-top: 5px;
+}
+
+#backupFile {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+
+#backupStatus {
+  margin-top: 15px;
+  font-size: 13px;
+}
+
+html.dark .backup-option {
+  border-color: #374151;
+}
+
+/* SECTION SPACING FIX */
+
+/* Journal History */
+#journal > .card + .card {
+  margin-top: 16px;
+}
+
+/* Bookmark Manager */
+#bookmarkManager {
+  margin-top: 16px;
+}
+
+/* Backup & Restore */
+#backupManager {
+  margin-top: 16px;
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1043,42 +1098,6 @@ html.dark .bookmark-category {
   <div id="weatherForecast" class="weather-forecast"></div>
 </section>
 
-<!-- BOOKMARK MANAGER -->
-<section class="card" id="bookmarkManager">
-
-  <div class="section-header">
-    <div>
-      <h3>🔖 Bookmark Manager</h3>
-      <p>Save your favorite websites.</p>
-    </div>
-  </div>
-
-  <div class="bookmark-form">
-    <input type="text" id="bookmarkName"
-      placeholder="Website name">
-
-    <input type="url" id="bookmarkUrl"
-      placeholder="https://example.com">
-
-    <input type="text" id="bookmarkCategory"
-      placeholder="Category (e.g. Study)">
-
-    <textarea id="bookmarkDescription"
-      placeholder="Description (optional)"></textarea>
-
-    <button class="action" id="bookmarkSubmit" onclick="addBookmark()">
-      + Add Bookmark
-    </button>
-  </div>
-
-  <input type="text" id="bookmarkSearch"
-    placeholder="🔍 Search bookmarks..."
-    oninput="renderBookmarks()">
-
-  <div id="bookmarkList"></div>
-
-</section>
-
 <h3 class="section-title">Overview</h3>
 
 <section class="grid">
@@ -1120,9 +1139,52 @@ html.dark .bookmark-category {
   <button onclick="showSection('bookmarkManager')">
   🔖<br>Bookmarks
   </button>
+  <button onclick="showSection('backupManager')">
+  💾<br>Backup
+  </button>
+  <button onclick="showSection('cryptoSimulator')">
+  🪙 Crypto Simulator
+  </button>
 
 </section>
 
+<!-- STATISTICS & ANALYTICS -->
+
+<section id="analytics">
+  <h3 class="section-title">📊 Statistics & Analytics</h3>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>📋 Task Statistics</h3>
+      <h2 id="analyticsTaskRate">0%</h2>
+      <p id="analyticsTaskDetail">0 completed / 0 total</p>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Habit Statistics</h3>
+      <h2 id="analyticsHabitRate">0%</h2>
+      <p id="analyticsHabitDetail">0 completed / 0 total today</p>
+    </div>
+
+    <div class="card">
+      <h3>💰 Financial Overview</h3>
+      <p>Total Income</p>
+      <h3 id="analyticsIncome">Rp0</h3>
+      <p>Total Expense</p>
+      <h3 id="analyticsExpense">Rp0</h3>
+      <p>Balance</p>
+      <h3 id="analyticsBalance">Rp0</h3>
+    </div>
+
+    <div class="card">
+      <h3>🗓️ Upcoming Schedule</h3>
+      <h2 id="analyticsEvents">0</h2>
+      <p>Events in the next 7 days</p>
+    </div>
+
+  </div>
+</section>
 
 <!-- HABIT TRACKER -->
 
@@ -1174,41 +1236,32 @@ html.dark .bookmark-category {
   </div>
 </section>
 
-<!-- STATISTICS & ANALYTICS -->
+<!-- TASKS -->
 
-<section id="analytics">
-  <h3 class="section-title">📊 Statistics & Analytics</h3>
+<section id="tasks">
+  <h3 class="section-title">My Tasks</h3>
 
-  <div class="grid">
+  <div class="card">
+    <input id="taskInput" placeholder="Write a new task...">
 
-    <div class="card">
-      <h3>📋 Task Statistics</h3>
-      <h2 id="analyticsTaskRate">0%</h2>
-      <p id="analyticsTaskDetail">0 completed / 0 total</p>
-    </div>
+    <button class="action" onclick="addTask()">
+      + Add Task
+    </button>
 
-    <div class="card">
-      <h3>🎯 Habit Statistics</h3>
-      <h2 id="analyticsHabitRate">0%</h2>
-      <p id="analyticsHabitDetail">0 completed / 0 total today</p>
-    </div>
+    <div id="taskList"></div>
+  </div>
+</section>
 
-    <div class="card">
-      <h3>💰 Financial Overview</h3>
-      <p>Total Income</p>
-      <h3 id="analyticsIncome">Rp0</h3>
-      <p>Total Expense</p>
-      <h3 id="analyticsExpense">Rp0</h3>
-      <p>Balance</p>
-      <h3 id="analyticsBalance">Rp0</h3>
-    </div>
+<!-- NOTES -->
 
-    <div class="card">
-      <h3>🗓️ Upcoming Schedule</h3>
-      <h2 id="analyticsEvents">0</h2>
-      <p>Events in the next 7 days</p>
-    </div>
+<section id="notes">
+  <h3 class="section-title">My Notes</h3>
 
+  <div class="card">
+    <textarea id="notesInput"
+      placeholder="Write something here..."></textarea>
+
+    <p id="saveStatus">Automatically saved.</p>
   </div>
 </section>
 
@@ -1258,35 +1311,6 @@ html.dark .bookmark-category {
     >
 
     <div id="journalList"></div>
-  </div>
-</section>
-  
-<!-- TASKS -->
-
-<section id="tasks">
-  <h3 class="section-title">My Tasks</h3>
-
-  <div class="card">
-    <input id="taskInput" placeholder="Write a new task...">
-
-    <button class="action" onclick="addTask()">
-      + Add Task
-    </button>
-
-    <div id="taskList"></div>
-  </div>
-</section>
-
-<!-- NOTES -->
-
-<section id="notes">
-  <h3 class="section-title">My Notes</h3>
-
-  <div class="card">
-    <textarea id="notesInput"
-      placeholder="Write something here..."></textarea>
-
-    <p id="saveStatus">Automatically saved.</p>
   </div>
 </section>
 
@@ -1462,6 +1486,160 @@ html.dark .bookmark-category {
     </button>
 
   </div>
+</section>
+
+
+<section id="cryptoSimulator">
+  <h3 class="section-title">🪙 Crypto Simulator</h3>
+
+<!-- MARKET NEWS -->
+<div class="card">
+  <h3>📰 GHX Market News</h3>
+  <div id="cryptoNews">
+    <p style="opacity: 0.6;">Waiting for market news...</p>
+  </div>
+</div>
+
+
+  <!-- MARKET -->
+  <div class="card">
+    <p>GHX / USD</p>
+    <h1 id="cryptoPrice">$100.00</h1>
+    <p id="cryptoChange">0.00%</p>
+    <p style="opacity: 0.6; font-size: 12px;">
+      Market updates every 5 seconds
+    </p>
+  </div>
+
+  <!-- TRADING -->
+  <div class="card">
+    <h3>📊 Trade GHX</h3>
+
+    <label>Amount (GHX)</label>
+    <input
+      type="number"
+      id="tradeAmount"
+      placeholder="Enter amount"
+      min="0"
+      step="0.01"
+    >
+
+    <div style="display: flex; gap: 10px; margin-top: 12px;">
+      <button onclick="buyCrypto()">🟢 Buy</button>
+      <button onclick="sellCrypto()">🔴 Sell</button>
+    </div>
+
+    <p id="tradeMessage" style="margin-top: 12px;"></p>
+  </div>
+
+<!-- PRICE CHART -->
+<div class="card">
+  <h3>📈 GHX Price Chart</h3>
+  <p style="opacity: 0.6; font-size: 12px;">
+    Live market movement
+  </p>
+
+  <canvas
+    id="cryptoChart"
+    height="220"
+    style="width: 100%; margin-top: 12px;"
+  ></canvas>
+</div>
+
+<!-- WALLET -->
+  <div class="card">
+    <h3>💰 My Wallet</h3>
+
+    <p>Available Cash</p>
+    <h2 id="cryptoCash">$1,000.00</h2>
+
+    <p style="margin-top: 12px;">GHX Owned</p>
+    <h2 id="cryptoOwned">0 GHX</h2>
+
+    <p style="margin-top: 12px;">Average Buy Price</p>
+    <h2 id="cryptoAvgPrice">$0.00</h2>
+
+    <p style="margin-top: 12px;">Unrealized P/L</p>
+    <h2 id="cryptoPL">$0.00 (0.00%)</h2>
+
+
+    <p style="margin-top: 12px;">Portfolio Value</p>
+    <h2 id="cryptoPortfolio">$1,000.00</h2>
+  </div>
+
+</section>
+
+<!-- BOOKMARK MANAGER -->
+<section class="card" id="bookmarkManager">
+
+  <div class="section-header">
+    <div>
+      <h3>🔖 Bookmark Manager</h3>
+      <p>Save your favorite websites.</p>
+    </div>
+  </div>
+
+  <div class="bookmark-form">
+    <input type="text" id="bookmarkName"
+      placeholder="Website name">
+
+    <input type="url" id="bookmarkUrl"
+      placeholder="https://example.com">
+
+    <input type="text" id="bookmarkCategory"
+      placeholder="Category (e.g. Study)">
+
+    <textarea id="bookmarkDescription"
+      placeholder="Description (optional)"></textarea>
+
+    <button class="action" id="bookmarkSubmit" onclick="addBookmark()">
+      + Add Bookmark
+    </button>
+  </div>
+
+  <input type="text" id="bookmarkSearch"
+    placeholder="🔍 Search bookmarks..."
+    oninput="renderBookmarks()">
+
+  <div id="bookmarkList"></div>
+
+</section>
+
+<!-- BACKUP MANAGER -->
+<section class="card" id="backupManager">
+
+  <div class="section-header">
+    <div>
+      <h3>💾 Backup & Restore</h3>
+      <p>Protect your dashboard data.</p>
+    </div>
+  </div>
+
+  <div class="backup-option">
+    <h4>📥 Export Data</h4>
+    <p>Download all your dashboard data as a JSON file.</p>
+    <button class="action" onclick="exportDashboardData()">
+      Export Backup
+    </button>
+  </div>
+
+  <div class="backup-option">
+    <h4>📤 Import Data</h4>
+    <p>Restore your dashboard data from a backup file.</p>
+
+    <input
+      type="file"
+      id="backupFile"
+      accept=".json,application/json"
+    >
+
+    <button class="action" onclick="importDashboardData()">
+      Import Backup
+    </button>
+  </div>
+
+  <div id="backupStatus"></div>
+
 </section>
 
 <footer>
@@ -2962,6 +3140,365 @@ function deleteBookmark(id) {
 }
 
 renderBookmarks();
+
+// BACKUP & RESTORE
+
+function exportDashboardData() {
+  const data = {};
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    data[key] = localStorage.getItem(key);
+  }
+
+  const backup = {
+    app: "My Dashboard",
+    version: 1,
+    createdAt: new Date().toISOString(),
+    data: data
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(backup, null, 2)],
+    { type: "application/json" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `my-dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+  link.click();
+
+  URL.revokeObjectURL(url);
+
+  document.getElementById("backupStatus").textContent =
+    "Backup exported successfully!";
+}
+
+async function importDashboardData() {
+  const fileInput = document.getElementById("backupFile");
+  const status = document.getElementById("backupStatus");
+  const file = fileInput.files[0];
+
+  if (!file) {
+    status.textContent = "Please select a backup file first.";
+    return;
+  }
+
+  try {
+    const backup = JSON.parse(await file.text());
+
+    if (
+      backup.app !== "My Dashboard" ||
+      backup.version !== 1 ||
+      !backup.data ||
+      typeof backup.data !== "object" ||
+      Array.isArray(backup.data)
+    ) {
+      throw new Error("Invalid backup file.");
+    }
+
+    const entries = Object.entries(backup.data);
+
+    if (!entries.every(([key, value]) =>
+      typeof key === "string" && typeof value === "string"
+    )) {
+      throw new Error("Invalid backup data.");
+    }
+
+    if (!confirm(
+      "Import this backup? All current dashboard data will be replaced."
+    )) {
+      return;
+    }
+
+    const oldData = {};
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      oldData[key] = localStorage.getItem(key);
+    }
+
+    try {
+      localStorage.clear();
+
+      entries.forEach(([key, value]) => {
+        localStorage.setItem(key, value);
+      });
+
+    } catch (error) {
+      localStorage.clear();
+
+      Object.entries(oldData).forEach(([key, value]) => {
+        localStorage.setItem(key, value);
+      });
+
+      throw error;
+    }
+
+    status.textContent = "Backup imported successfully! Reloading...";
+
+    setTimeout(() => {
+      location.reload();
+    }, 1000);
+
+  } catch (error) {
+    status.textContent = "Import failed: Invalid or unreadable backup file.";
+    console.error("Backup import error:", error);
+  }
+}
+
+// CRYPTO SIMULATOR
+
+let cryptoPrice = 100;
+let previousPrice = 100;
+
+function updateCryptoPrice() {
+  previousPrice = cryptoPrice;
+
+  const change = (Math.random() * 6) - 3;
+  cryptoPrice *= 1 + (change / 100);
+
+  const priceElement = document.getElementById("cryptoPrice");
+  const changeElement = document.getElementById("cryptoChange");
+
+  priceElement.textContent = "$" + cryptoPrice.toFixed(2);
+
+  const percentage = ((cryptoPrice - previousPrice) / previousPrice) * 100;
+
+  changeElement.textContent =
+    (percentage >= 0 ? "+" : "") + percentage.toFixed(2) + "%";
+
+  changeElement.style.color = percentage >= 0 ? "#16a34a" : "#dc2626";
+}
+
+
+let cryptoCash = 1000;
+let cryptoOwned = 0;
+let cryptoCostBasis = 0;
+
+setInterval(() => {
+  updateCryptoPrice();
+  updateCryptoWallet();
+}, 5000);
+
+function updateCryptoWallet() {
+  const portfolio = cryptoCash + (cryptoOwned * cryptoPrice);
+
+  const averagePrice = cryptoOwned > 0
+  ? cryptoCostBasis / cryptoOwned
+  : 0;
+
+  const profitLoss = (cryptoOwned * cryptoPrice) - cryptoCostBasis;
+
+  const profitLossPercent = cryptoCostBasis > 0
+  ? (profitLoss / cryptoCostBasis) * 100
+  : 0;
+
+  document.getElementById("cryptoCash").textContent =
+    "$" + cryptoCash.toFixed(2);
+
+  document.getElementById("cryptoOwned").textContent =
+    cryptoOwned.toFixed(4) + " GHX";
+
+  document.getElementById("cryptoPortfolio").textContent =
+    "$" + portfolio.toFixed(2);
+
+  document.getElementById("cryptoAvgPrice").textContent =
+  "$" + averagePrice.toFixed(2);
+
+const plElement = document.getElementById("cryptoPL");
+
+plElement.textContent =
+  (profitLoss >= 0 ? "+" : "-") +
+  "$" + Math.abs(profitLoss).toFixed(2) +
+  " (" + profitLossPercent.toFixed(2) + "%)";
+
+plElement.style.color =
+  profitLoss > 0 ? "#16a34a" :
+  profitLoss < 0 ? "#dc2626" : "gray";
+}
+
+function buyCrypto() {
+  const amount = Number(document.getElementById("tradeAmount").value);
+  const cost = amount * cryptoPrice;
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return showTradeMessage("Enter a valid amount!");
+  }
+
+  if (cost > cryptoCash) {
+    return showTradeMessage("Not enough cash!");
+  }
+
+  cryptoCash = +(cryptoCash - cost).toFixed(2);
+  cryptoCostBasis += cost;
+  cryptoOwned += amount;
+
+  showTradeMessage("Successfully bought " + amount + " GHX!");
+  updateCryptoWallet();
+}
+
+function sellCrypto() {
+  const amount = Number(document.getElementById("tradeAmount").value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return showTradeMessage("Enter a valid amount!");
+  }
+
+  if (amount > cryptoOwned) {
+    return showTradeMessage("Not enough GHX!");
+  }
+
+  const averagePrice = cryptoOwned > 0
+  ? cryptoCostBasis / cryptoOwned
+  : 0;
+
+  cryptoCostBasis -= averagePrice * amount;
+  cryptoOwned -= amount;
+
+  cryptoCash = +(cryptoCash + (amount * cryptoPrice)).toFixed(2);
+
+  showTradeMessage("Successfully sold " + amount + " GHX!");
+  updateCryptoWallet();
+}
+
+function showTradeMessage(message) {
+  document.getElementById("tradeMessage").textContent = message;
+}
+
+updateCryptoWallet();
+
+
+let cryptoPriceHistory = [100];
+
+function drawCryptoChart() {
+  const canvas = document.getElementById("cryptoChart");
+  if (!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+  const width = canvas.clientWidth;
+  const height = 220;
+
+  canvas.width = width * devicePixelRatio;
+  canvas.height = height * devicePixelRatio;
+
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  ctx.clearRect(0, 0, width, height);
+
+  const prices = cryptoPriceHistory;
+  const min = Math.min(...prices) - 2;
+  const max = Math.max(...prices) + 2;
+  const range = max - min || 1;
+
+  ctx.strokeStyle = "#88888833";
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i < 4; i++) {
+    const y = (height / 3) * i;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+
+  prices.forEach((price, index) => {
+    const x = (index / Math.max(prices.length - 1, 1)) * width;
+    const y = height - ((price - min) / range) * height;
+
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+
+  ctx.strokeStyle =
+    prices[prices.length - 1] >= prices[0]
+      ? "#16a34a"
+      : "#dc2626";
+
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+const originalUpdateCryptoPrice = updateCryptoPrice;
+
+updateCryptoPrice = function () {
+  originalUpdateCryptoPrice();
+
+  cryptoPriceHistory.push(cryptoPrice);
+
+  if (cryptoPriceHistory.length > 60) {
+    cryptoPriceHistory.shift();
+  }
+
+  drawCryptoChart();
+};
+
+window.addEventListener("resize", drawCryptoChart);
+drawCryptoChart();
+
+
+const cryptoNewsEvents = [
+  {
+    title: "Major Investor Buys GHX",
+    description: "A major investor has shown confidence in GHX.",
+    impact: 5,
+    type: "bullish"
+  },
+  {
+    title: "GHX Adoption Increases",
+    description: "More platforms are starting to support GHX.",
+    impact: 8,
+    type: "bullish"
+  },
+  {
+    title: "Market Panic Spreads",
+    description: "Investors are selling their GHX holdings.",
+    impact: -7,
+    type: "bearish"
+  },
+  {
+    title: "Exchange Security Concerns",
+    description: "Concerns about exchange security affect sentiment.",
+    impact: -5,
+    type: "bearish"
+  },
+  {
+    title: "GHX Partnership Announced",
+    description: "A new partnership boosts market confidence.",
+    impact: 4,
+    type: "bullish"
+  }
+];
+
+function generateCryptoNews() {
+  const event = cryptoNewsEvents[
+    Math.floor(Math.random() * cryptoNewsEvents.length)
+  ];
+
+  cryptoPrice *= 1 + event.impact / 100;
+
+  const color = event.type === "bullish"
+    ? "#16a34a"
+    : "#dc2626";
+
+  document.getElementById("cryptoNews").innerHTML = `
+    <div style="border-left: 4px solid ${color}; padding: 10px;">
+      <strong>${event.type === "bullish" ? "🟢 BULLISH" : "🔴 BEARISH"}</strong>
+      <h3 style="margin-top: 8px;">${event.title}</h3>
+      <p style="margin-top: 6px;">${event.description}</p>
+      <strong style="color: ${color};">
+        ${event.impact > 0 ? "+" : ""}${event.impact}% price impact
+      </strong>
+    </div>
+  `;
+}
+
+setInterval(generateCryptoNews, 30000);
+
 
 </script>
 
