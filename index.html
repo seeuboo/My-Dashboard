@@ -1110,6 +1110,39 @@ html.dark .backup-option {
   color: #222;
 }
 
+/* XOX GAME */
+#xoxBoard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(100%, 330px);
+  margin: 20px auto;
+}
+
+.xox-cell {
+  aspect-ratio: 1 / 1;
+  border: none;
+  border-radius: 12px;
+  background: #e5e7eb;
+  color: #222;
+  font-size: clamp(32px, 8vw, 55px);
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.xox-cell:hover {
+  background: #d1d5db;
+  transform: scale(1.03);
+}
+
+#xoxStatus {
+  text-align: center;
+  font-weight: bold;
+  padding: 10px;
+  margin: 10px 0;
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1260,6 +1293,9 @@ html.dark .backup-option {
   </button>
   <button onclick="showSection('chess')">
   ♟️<br>Chess
+  </button>
+  <button onclick="showSection('xox')">
+  ⭕<br>XOX
   </button>
 
 </section>
@@ -1725,6 +1761,33 @@ html.dark .backup-option {
     No moves yet.
   </div>
 </div>
+
+<!-- XOX -->
+<section id="xox">
+  <h3 class="section-title">⭕ XOX Game</h3>
+
+  <div class="card">
+    <h3>Player X vs Player O</h3>
+
+    <div id="xoxStatus">X's Turn</div>
+
+    <div id="xoxBoard">
+      <button class="xox-cell" onclick="makeXoxMove(0)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(1)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(2)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(3)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(4)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(5)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(6)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(7)"></button>
+      <button class="xox-cell" onclick="makeXoxMove(8)"></button>
+    </div>
+
+    <button class="action" onclick="resetXox()">
+      🔄 Restart Game
+    </button>
+  </div>
+</section>
 
 <!-- TOOLS -->
 <section>
@@ -4232,6 +4295,70 @@ function updateChessHistory() {
 } 
 
 renderChessBoard();
+
+// XOX GAME
+let xoxBoard = ["", "", "", "", "", "", "", "", ""];
+let xoxTurn = "X";
+let xoxGameOver = false;
+
+function makeXoxMove(index) {
+  if (xoxBoard[index] !== "" || xoxGameOver) return;
+
+  xoxBoard[index] = xoxTurn;
+
+  const cells = document.querySelectorAll(".xox-cell");
+  cells[index].textContent = xoxTurn;
+
+  if (checkXoxWinner()) {
+    document.getElementById("xoxStatus").textContent =
+      "🏆 Player " + xoxTurn + " Wins!";
+
+    xoxGameOver = true;
+    return;
+  }
+
+  if (xoxBoard.every(cell => cell !== "")) {
+    document.getElementById("xoxStatus").textContent =
+      "🤝 It's a Draw!";
+
+    xoxGameOver = true;
+    return;
+  }
+
+  xoxTurn = xoxTurn === "X" ? "O" : "X";
+
+  document.getElementById("xoxStatus").textContent =
+    xoxTurn + "'s Turn";
+}
+
+function checkXoxWinner() {
+  const wins = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6]
+  ];
+
+  return wins.some(combo =>
+    combo.every(index => xoxBoard[index] === xoxTurn)
+  );
+}
+
+function resetXox() {
+  xoxBoard = ["", "", "", "", "", "", "", "", ""];
+  xoxTurn = "X";
+  xoxGameOver = false;
+
+  document.querySelectorAll(".xox-cell").forEach(cell => {
+    cell.textContent = "";
+  });
+
+  document.getElementById("xoxStatus").textContent = "X's Turn";
+}
 
 </script>
 
