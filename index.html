@@ -1176,6 +1176,12 @@ html.dark .backup-option {
   <button onclick="showSection('cryptoSimulator')">
   🪙 Crypto Simulator
   </button>
+    <button onclick="showSection('stopwatch')">
+  ⏱️<br>Stopwatch
+  </button>
+  <button onclick="showSection('clicker')">
+  🖱️<br>Clicker
+  </button>
 
 </section>
 
@@ -1599,6 +1605,45 @@ html.dark .backup-option {
   </div>
 
 </section>
+
+<!-- TOOLS -->
+<section>
+  <h3 class="section-title">🛠️ Mini Tools</h3>
+
+  <div class="grid">
+
+    <!-- STOPWATCH -->
+      <div class="card" id="stopwatch">
+      <h3>⏱️ Stopwatch</h3>
+      <div id="stopwatchDisplay" style="font-size:32px;font-weight:bold;margin:20px 0;">
+        00:00.00
+      </div>
+
+      <button class="action" onclick="startStopwatch()">Start</button>
+      <button class="action" onclick="pauseStopwatch()">Pause</button>
+      <button class="action" onclick="resetStopwatch()">Reset</button>
+    </div>
+
+    <!-- CLICKER -->
+    <div class="card" id="clicker">
+      <h3>👆 Clicker</h3>
+      <div id="clickCount" style="font-size:42px;font-weight:bold;text-align:center;margin:20px 0;">
+        0
+      </div>
+
+      <button class="action" style="width:100%;padding:18px;" onclick="addClick()">
+        CLICK!
+      </button>
+
+      <button class="action" style="margin-top:10px;background:#dc2626;" onclick="resetClicker()">
+        Reset
+      </button>
+    </div>
+
+  </div>
+</section>
+
+
 
 <!-- BOOKMARK MANAGER -->
 <section class="card" id="bookmarkManager">
@@ -3761,6 +3806,65 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     status.textContent = "Status: Not logged in";
   }
 });
+
+// STOPWATCH
+let stopwatchStartTime = 0;
+let stopwatchElapsed = 0;
+let stopwatchInterval = null;
+
+function updateStopwatch() {
+  const elapsed = stopwatchElapsed + (
+    stopwatchStartTime ? Date.now() - stopwatchStartTime : 0
+  );
+
+  const totalCentiseconds = Math.floor(elapsed / 10);
+  const minutes = Math.floor(totalCentiseconds / 6000);
+  const seconds = Math.floor((totalCentiseconds % 6000) / 100);
+  const centiseconds = totalCentiseconds % 100;
+
+  document.getElementById("stopwatchDisplay").textContent =
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds).padStart(2, "0") + "." +
+    String(centiseconds).padStart(2, "0");
+}
+
+function startStopwatch() {
+  if (stopwatchInterval !== null) return;
+
+  stopwatchStartTime = Date.now();
+  stopwatchInterval = setInterval(updateStopwatch, 10);
+}
+
+function pauseStopwatch() {
+  if (stopwatchInterval === null) return;
+
+  stopwatchElapsed += Date.now() - stopwatchStartTime;
+  stopwatchStartTime = 0;
+  clearInterval(stopwatchInterval);
+  stopwatchInterval = null;
+  updateStopwatch();
+}
+
+function resetStopwatch() {
+  clearInterval(stopwatchInterval);
+  stopwatchInterval = null;
+  stopwatchStartTime = 0;
+  stopwatchElapsed = 0;
+  updateStopwatch();
+}
+
+// CLICKER
+let clickerCount = 0;
+
+function addClick() {
+  clickerCount++;
+  document.getElementById("clickCount").textContent = clickerCount;
+}
+
+function resetClicker() {
+  clickerCount = 0;
+  document.getElementById("clickCount").textContent = clickerCount;
+}
 
 </script>
 
