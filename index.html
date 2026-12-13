@@ -1036,10 +1036,86 @@ html.dark .backup-option {
   margin-top: 16px;
 }
 
+/* CHESS BOARD */
+#chessBoard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(100%, 480px);
+  aspect-ratio: 1 / 1;
+  margin: 20px auto;
+  border: 3px solid #555;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.chess-square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  font-size: clamp(22px, 6vw, 42px);
+  cursor: pointer;
+  user-select: none;
+}
+
+.chess-light {
+  background: #f0d9b5;
+  color: #222;
+}
+
+.chess-dark {
+  background: #b58863;
+  color: #222;
+}
+
+.chess-selected {
+  background: #f6f669 !important;
+}
+
+.chess-legal {
+  box-shadow: inset 0 0 0 5px #65b85a;
+}
+
+.chess-check {
+  background: #ef4444 !important;
+  box-shadow: inset 0 0 0 5px #991b1b;
+}
+
+.chess-status {
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 10px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.chess-white-turn {
+  background: #e5e7eb;
+  color: #222;
+}
+
+.chess-black-turn {
+  background: #374151;
+  color: white;
+}
+
+.chess-check-status,
+.chess-checkmate {
+  background: #dc2626;
+  color: white;
+}
+
+.chess-draw {
+  background: #d1d5db;
+  color: #222;
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#111827">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   
 </head>
 
@@ -1181,6 +1257,9 @@ html.dark .backup-option {
   </button>
   <button onclick="showSection('clicker')">
   🖱️<br>Clicker
+  </button>
+  <button onclick="showSection('chess')">
+  ♟️<br>Chess
   </button>
 
 </section>
@@ -1605,6 +1684,47 @@ html.dark .backup-option {
   </div>
 
 </section>
+
+<!-- CHESS -->
+<section id="chess">
+  <h3 class="section-title">♟️ Chess 1v1</h3>
+
+  <div class="card">
+    <h3>White vs Black</h3>
+
+    <div id="chessStatus">
+      White's Turn
+    </div>
+
+    <div id="chessBoard"></div>
+
+    <div id="promotionMenu" style="display:none;">
+    <h3>♟️ Choose Promotion</h3>
+
+   <button class="action" onclick="choosePromotion('q')">♕ Queen</button>
+   <button class="action" onclick="choosePromotion('r')">♖ Rook</button>
+   <button class="action" onclick="choosePromotion('b')">♗ Bishop</button>
+   <button class="action" onclick="choosePromotion('n')">♘ Knight</button>
+  </div>
+
+    <div id="chessInfo">
+
+    <div id="chessInfo">
+  <p>Moves: <span id="chessMoveCount">0</span></p>
+  <button class="action" onclick="undoChessMove()">↩ Undo</button>
+</div>
+
+<button class="action" onclick="resetChess()">
+  Restart Game
+</button>
+  </div>
+
+<div class="card" id="chessHistory">
+  <h3>📜 Move History</h3>
+  <div id="chessMoveList">
+    No moves yet.
+  </div>
+</div>
 
 <!-- TOOLS -->
 <section>
@@ -3866,6 +3986,253 @@ function resetClicker() {
   document.getElementById("clickCount").textContent = clickerCount;
 }
 
+// CHESS ENGINE
+const chessGame = new Chess();
+
+const chessSymbols = {
+  w: {
+    k: "♔", q: "♕", r: "♖",
+    b: "♗", n: "♘", p: "♙"
+  },
+  b: {
+    k: "♚", q: "♛", r: "♜",
+    b: "♝", n: "♞", p: "♟"
+  }
+};
+
+let selectedSquare = null;
+let legalMoves = [];
+let pendingPromotion = null;
+
+function renderChessBoard() {
+  const board = document.getElementById("chessBoard");
+  board.innerHTML = "";
+
+  const position = chessGame.board();
+  const kingColor = chessGame.turn();
+
+  let checkedKing = null;
+
+  if (chessGame.in_check()) {
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const piece = position[row][col];
+
+        if (piece && piece.type === "k" && piece.color === kingColor) {
+          checkedKing = "abcdefgh"[col] + (8 - row);
+        }
+      }
+    }
+  }
+
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const squareName = "abcdefgh"[col] + (8 - row);
+      const piece = position[row][col];
+
+      const square = document.createElement("div");
+
+      square.className =
+        (row + col) % 2 === 0
+          ? "chess-square chess-light"
+          : "chess-square chess-dark";
+
+      if (piece) {
+        square.textContent = chessSymbols[piece.color][piece.type];
+      }
+
+      if (selectedSquare === squareName) {
+        square.classList.add("chess-selected");
+      }
+
+      if (legalMoves.some(move => move.to === squareName)) {
+        square.classList.add("chess-legal");
+      }
+
+      if (checkedKing === squareName) {
+        square.classList.add("chess-check");
+      }
+
+      square.onclick = () => handleChessClick(squareName);
+
+      board.appendChild(square);
+    }
+  }
+
+  updateChessStatus();
+}
+
+function handleChessClick(square) {
+  if (pendingPromotion) return;
+
+  if (selectedSquare) {
+    const candidate = legalMoves.find(
+      move => move.to === square
+    );
+
+    if (candidate && candidate.flags.includes("p")) {
+      pendingPromotion = {
+        from: selectedSquare,
+        to: square
+      };
+
+      selectedSquare = null;
+      legalMoves = [];
+
+      document.getElementById("promotionMenu").style.display = "block";
+      return;
+    }
+
+    const move = chessGame.move({
+      from: selectedSquare,
+      to: square
+    });
+
+    if (move) {
+      selectedSquare = null;
+      legalMoves = [];
+
+      updateChessMoveCount();
+      updateChessHistory();
+      renderChessBoard();
+      return;
+    }
+  }
+
+  const piece = chessGame.get(square);
+
+  if (piece && piece.color === chessGame.turn()) {
+    selectedSquare = square;
+    legalMoves = chessGame.moves({
+      square: square,
+      verbose: true
+    });
+  } else {
+    selectedSquare = null;
+    legalMoves = [];
+  }
+
+  renderChessBoard();
+}
+
+function choosePromotion(piece) {
+  if (!pendingPromotion) return;
+
+  const move = chessGame.move({
+    from: pendingPromotion.from,
+    to: pendingPromotion.to,
+    promotion: piece
+  });
+
+  pendingPromotion = null;
+
+  document.getElementById("promotionMenu").style.display = "none";
+
+  if (move) {
+    updateChessMoveCount();
+    updateChessHistory();
+  }
+
+  renderChessBoard();
+}
+
+function updateChessStatus() {
+  const status = document.getElementById("chessStatus");
+
+  status.className = "chess-status";
+
+  if (chessGame.in_checkmate()) {
+    const winner = chessGame.turn() === "w" ? "Black" : "White";
+
+    status.textContent = "🏆 CHECKMATE! " + winner + " WINS!";
+    status.classList.add("chess-checkmate");
+    return;
+  }
+
+  if (chessGame.in_stalemate()) {
+    status.textContent = "🤝 STALEMATE! Draw.";
+    status.classList.add("chess-draw");
+    return;
+  }
+
+  if (chessGame.in_draw()) {
+    status.textContent = "🤝 DRAW!";
+    status.classList.add("chess-draw");
+    return;
+  }
+
+  const currentPlayer = chessGame.turn() === "w" ? "White" : "Black";
+
+  if (chessGame.in_check()) {
+    status.textContent = "⚠️ " + currentPlayer + " IS IN CHECK!";
+    status.classList.add("chess-check-status");
+  } else {
+    status.textContent = "♟️ " + currentPlayer + "'s Turn";
+    status.classList.add(
+      chessGame.turn() === "w" ? "chess-white-turn" : "chess-black-turn"
+    );
+  }
+}
+function resetChess() {
+  chessGame.reset();
+  pendingPromotion = null;
+  document.getElementById("promotionMenu").style.display = "none";
+  updateChessMoveCount();
+  selectedSquare = null;
+  legalMoves = [];
+  renderChessBoard();
+  updateChessHistory();
+}
+
+function undoChessMove() {
+  const history = chessGame.history();
+
+  if (history.length === 0) return;
+
+  chessGame.undo();
+  selectedSquare = null;
+  legalMoves = [];
+
+  updateChessMoveCount();
+  updateChessHistory();
+  renderChessBoard();
+}
+
+function updateChessMoveCount() {
+  document.getElementById("chessMoveCount").textContent =
+    Math.ceil(chessGame.history().length / 2);
+}
+
+function updateChessHistory() {
+  const history = chessGame.history();
+  const list = document.getElementById("chessMoveList");
+
+  if (history.length === 0) {
+    list.textContent = "No moves yet.";
+    return;
+  }
+
+  let html = "";
+
+  for (let i = 0; i < history.length; i += 2) {
+    const moveNumber = Math.floor(i / 2) + 1;
+    const whiteMove = history[i];
+    const blackMove = history[i + 1] || "";
+
+    html += `
+      <div class="chess-history-row">
+        <strong>${moveNumber}.</strong>
+        <span>${whiteMove}</span>
+        <span>${blackMove}</span>
+      </div>
+    `;
+  }
+
+  list.innerHTML = html;
+} 
+
+renderChessBoard();
+
 </script>
 
 <script>
@@ -3877,5 +4244,7 @@ if ("serviceWorker" in navigator) {
 }
 </script>
   
+</section>
+
 </body>
 </html>
