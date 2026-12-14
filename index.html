@@ -3928,6 +3928,8 @@ plElement.textContent =
 plElement.style.color =
   profitLoss > 0 ? "#16a34a" :
   profitLoss < 0 ? "#dc2626" : "gray";
+
+saveCryptoGame();
 }
 
 function buyCrypto() {
@@ -3948,6 +3950,7 @@ function buyCrypto() {
 
   showTradeMessage("Successfully bought " + amount + " GHX!");
   updateCryptoWallet();
+  saveCryptoGame();
 }
 
 function sellCrypto() {
@@ -3972,6 +3975,7 @@ function sellCrypto() {
 
   showTradeMessage("Successfully sold " + amount + " GHX!");
   updateCryptoWallet();
+  saveCryptoGame();
 }
 
 function showTradeMessage(message) {
@@ -3982,6 +3986,63 @@ updateCryptoWallet();
 
 
 let cryptoPriceHistory = [100];
+
+
+const CRYPTO_SAVE_KEY = "ghxSimulatorSave";
+
+function saveCryptoGame() {
+  const saveData = {
+    cryptoPrice,
+    previousPrice,
+    cryptoCash,
+    cryptoOwned,
+    cryptoCostBasis,
+    cryptoPriceHistory
+  };
+
+  try {
+    localStorage.setItem(
+      CRYPTO_SAVE_KEY,
+      JSON.stringify(saveData)
+    );
+  } catch (error) {
+    console.error("Crypto save failed:", error);
+  }
+}
+
+function loadCryptoGame() {
+  try {
+    const saved = localStorage.getItem(CRYPTO_SAVE_KEY);
+    if (!saved) return;
+
+    const data = JSON.parse(saved);
+
+    if (
+      !data ||
+      !Number.isFinite(data.cryptoPrice) ||
+      !Number.isFinite(data.cryptoCash) ||
+      !Number.isFinite(data.cryptoOwned) ||
+      !Number.isFinite(data.cryptoCostBasis) ||
+      !Array.isArray(data.cryptoPriceHistory)
+    ) return;
+
+    cryptoPrice = data.cryptoPrice;
+    previousPrice = data.previousPrice;
+    cryptoCash = data.cryptoCash;
+    cryptoOwned = data.cryptoOwned;
+    cryptoCostBasis = data.cryptoCostBasis;
+    cryptoPriceHistory = data.cryptoPriceHistory;
+
+    updateCryptoWallet();
+
+    console.log("Crypto save loaded!");
+  } catch (error) {
+    console.error("Crypto load failed:", error);
+  }
+}
+
+loadCryptoGame();
+
 
 function drawCryptoChart() {
   const canvas = document.getElementById("cryptoChart");
