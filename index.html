@@ -1387,51 +1387,6 @@ html.dark .backup-option {
   <div id="weatherForecast" class="weather-forecast"></div>
 </section>
 
-<!-- CLASS SCHEDULE -->
-<section id="schedule">
-  <h3 class="section-title">🗓️ Class Schedule</h3>
-
-  <div class="card">
-    <h3>Today's Classes</h3>
-    <div id="todaySchedule">
-      No classes scheduled today.
-    </div>
-  </div>
-
-  <div class="card">
-    <h3>Weekly Timetable</h3>
-    <div id="weeklySchedule">
-      No schedule added yet.
-    </div>
-
-    <button class="action" onclick="showScheduleForm()">
-  ➕ Add Class
-</button>
-
-<div id="scheduleForm" style="display:none;">
-  <h3>Add New Class</h3>
-
-  <select id="scheduleDay">
-    <option value="Monday">Monday</option>
-    <option value="Tuesday">Tuesday</option>
-    <option value="Wednesday">Wednesday</option>
-    <option value="Thursday">Thursday</option>
-    <option value="Friday">Friday</option>
-  </select>
-
-  <input type="text" id="scheduleSubject" placeholder="Subject">
-
-  <input type="time" id="scheduleStart">
-  <input type="time" id="scheduleEnd">
-
-  <input type="text" id="scheduleTeacher" placeholder="Teacher">
-  <input type="text" id="scheduleRoom" placeholder="Room">
-
-  <button class="action" onclick="addScheduleClass()">
-    Save Class
-  </button>
-</div>
-</section>
 
 <h3 class="section-title">Overview</h3>
 
@@ -1501,6 +1456,53 @@ html.dark .backup-option {
 
 </section>
 
+<!-- CLASS SCHEDULE -->
+<section id="schedule">
+  <h3 class="section-title">🗓️ Class Schedule</h3>
+
+  <div class="card">
+    <h3>Today's Classes</h3>
+    <div id="todaySchedule">
+      No classes scheduled today.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Weekly Timetable</h3>
+    <div id="weeklySchedule">
+      No schedule added yet.
+    </div>
+
+    <button class="action" onclick="showScheduleForm()">
+  ➕ Add Class
+</button>
+
+<div id="scheduleForm" style="display:none;">
+  <h3>Add New Class</h3>
+
+  <select id="scheduleDay">
+    <option value="Monday">Monday</option>
+    <option value="Tuesday">Tuesday</option>
+    <option value="Wednesday">Wednesday</option>
+    <option value="Thursday">Thursday</option>
+    <option value="Friday">Friday</option>
+  </select>
+
+  <input type="text" id="scheduleSubject" placeholder="Subject">
+
+  <input type="time" id="scheduleStart">
+  <input type="time" id="scheduleEnd">
+
+  <input type="text" id="scheduleTeacher" placeholder="Teacher">
+  <input type="text" id="scheduleRoom" placeholder="Room">
+
+  <button class="action" onclick="addScheduleClass()">
+    Save Class
+  </button>
+</div>
+</section>
+
+  
 <!-- STATISTICS & ANALYTICS -->
 
 <section id="analytics">
