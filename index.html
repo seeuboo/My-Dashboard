@@ -2045,8 +2045,12 @@ html.dark .backup-option {
     <div id="minesweeperBoard"></div>
 
     <button class="action" onclick="startMinesweeper()">
-      🔄 New Game
-    </button>
+  🔄 New Game
+</button>
+
+<button class="action" id="mineModeButton" onclick="toggleMineMode()">
+  🚩 Flag Mode: OFF
+</button>
   </div>
 </section>
 
@@ -5079,6 +5083,20 @@ let mineTimerInterval = null;
 let mineFlags = 0;
 let mineRevealed = 0;
 
+mineFlagMode = false;
+
+document.getElementById("mineModeButton").textContent =
+  "🚩 Flag Mode: OFF";
+
+let mineFlagMode = false;
+
+function toggleMineMode() {
+  mineFlagMode = !mineFlagMode;
+
+  document.getElementById("mineModeButton").textContent =
+    mineFlagMode ? "🚩 Flag Mode: ON" : "🚩 Flag Mode: OFF";
+}
+
 function startMinesweeper() {
   clearInterval(mineTimerInterval);
 
@@ -5193,6 +5211,11 @@ function renderMinesweeper() {
 
 function revealMineCell(r, c) {
   if (mineGameOver) return;
+
+  if (mineFlagMode) {
+  toggleMineFlag(r, c);
+  return;
+}
 
   const cell = mineBoard[r][c];
 
