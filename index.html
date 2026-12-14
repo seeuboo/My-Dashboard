@@ -3928,8 +3928,6 @@ plElement.textContent =
 plElement.style.color =
   profitLoss > 0 ? "#16a34a" :
   profitLoss < 0 ? "#dc2626" : "gray";
-
-saveCryptoGame();
 }
 
 function buyCrypto() {
@@ -4105,6 +4103,7 @@ updateCryptoPrice = function () {
   }
 
   drawCryptoChart();
+  saveCryptoGame();
 };
 
 window.addEventListener("resize", drawCryptoChart);
