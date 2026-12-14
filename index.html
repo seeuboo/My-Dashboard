@@ -1344,6 +1344,106 @@ html.dark .backup-option {
   background: #ef4444;
 }
 
+
+/* GHX RACING */
+.ghx-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ghx-hud small {
+  color: #9ca3af;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.ghx-hud h2 {
+  margin: 4px 0;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+#ghxGameArea {
+  width: 100%;
+  overflow: hidden;
+  border: 3px solid #64748b;
+  border-radius: 12px;
+  background: #374151;
+  line-height: 0;
+}
+
+#ghxCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 5;
+  touch-action: none;
+}
+
+.ghx-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.ghx-steering,
+.ghx-driving {
+  display: flex;
+  gap: 10px;
+}
+
+.ghx-controls button {
+  min-width: 65px;
+  min-height: 55px;
+  border: none;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#ghxLeft,
+#ghxRight {
+  background: #475569;
+  color: white;
+}
+
+#ghxBrake {
+  background: #dc2626;
+  color: white;
+}
+
+#ghxGas {
+  background: #16a34a;
+  color: white;
+}
+
+.ghx-controls button:active {
+  filter: brightness(1.3);
+  transform: scale(0.96);
+}
+
+@media (max-width: 600px) {
+  .ghx-controls button {
+    min-width: 58px;
+    min-height: 52px;
+    font-size: 13px;
+  }
+
+  .ghx-hud h2 {
+    font-size: 19px;
+  }
+}
+
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1507,6 +1607,9 @@ html.dark .backup-option {
   </button>
   <button onclick="showSection('minesweeper')">
   💣<br>Minesweeper
+  </button>
+  <button onclick="showSection('ghxRacing')">
+  🏎️ GHX Racing
   </button>
 
 </section>
@@ -2028,6 +2131,93 @@ html.dark .backup-option {
     <h2 id="cryptoPortfolio">$1,000.00</h2>
   </div>
 
+</section>
+
+<!-- GHX RACING -->
+
+<section id="ghxRacing">
+  <h3 class="section-title">🏎️ GHX Racing</h3>
+
+  <div class="card">
+    <h3>🏁 Time Trial</h3>
+
+    <!-- GAME HUD -->
+    <div class="ghx-hud">
+      <div>
+        <small>TIME</small>
+        <h2 id="ghxTimer">00:00.00</h2>
+      </div>
+      <div>
+        <small>SPEED</small>
+        <h2><span id="ghxSpeed">0</span> km/h</h2>
+      </div>
+      <div>
+        <small>GEAR</small>
+       <h2 id="ghxGear">N</h2>
+      </div>
+      <div>
+        <small>CHECKPOINT</small>
+       <h2 id="ghxCheckpoint">0/6</h2>
+      </div>
+    </div>
+
+    <!-- RACING TRACK -->
+    <div id="ghxGameArea">
+      <canvas id="ghxCanvas" width="900" height="500"></canvas>
+    </div>
+
+    <!-- RACE RESULTS -->
+<div id="ghxResult" class="card" style="display:none; text-align:center;">
+  <h3>🏁 RACE FINISHED!</h3>
+  <h2 id="ghxFinalTime">00:00.00</h2>
+  <h2 id="ghxMedal">🥇 GOLD</h2>
+  <p id="ghxReward">Reward: +0.10 GHX</p>
+  <button onclick="startGHXRacing()">🔄 Race Again</button>
+</div>
+
+    <!-- CONTROLS -->
+    <div class="ghx-controls">
+      <div class="ghx-steering">
+        <button id="ghxLeft">◀</button>
+        <button id="ghxRight">▶</button>
+      </div>
+
+      <div class="ghx-driving">
+        <button id="ghxBrake">BRAKE</button>
+        <button id="ghxGas">GAS ▲</button>
+      </div>
+    </div>
+
+    <div class="ghx-gears">
+  <button id="ghxGearDown">- GEAR</button>
+  <button id="ghxGearUp">+ GEAR</button>
+    </div>
+
+    <p style="text-align:center; opacity:0.7; font-size:12px;">
+      PC: WASD / HP & iPad: Touch Controls
+    </p>
+
+    <button onclick="startGHXRacing()">🏁 Start Race</button>
+  </div>
+
+  <!-- GHX GARAGE -->
+  <div id="ghxGarage" class="card">
+  <h3>🚗 My Garage</h3>
+
+  <div id="ghxGarageCars">
+    <p>Loading cars...</p>
+  </div>
+
+  <!-- GHX CAR SHOP -->
+<div id="ghxCarShop" class="card">
+  <h3>🛒 GHX Car Shop</h3>
+
+  <p>Available Cash: $<span id="ghxShopCash">0</span></p>
+
+  <div id="ghxShopCars"></div>
+</div>
+
+</div>
 </section>
 
 
@@ -3867,7 +4057,9 @@ let previousPrice = 100;
 function updateCryptoPrice() {
   previousPrice = cryptoPrice;
 
+    //CHS (2x, x)
   const change = (Math.random() * 6) - 3;
+
   cryptoPrice *= 1 + (change / 100);
 
   const priceElement = document.getElementById("cryptoPrice");
@@ -5372,6 +5564,768 @@ function endMinesweeper(won) {
 
   renderMinesweeper();
 }
+
+// GHX RACING - TRACK & CAR
+let ghxCarX = 450;
+let ghxCarY = 105;
+let ghxCarAngle = 0;
+let ghxCarSpeed = 0;
+
+let ghxKeys = {
+  gas: false,
+  brake: false,
+  left: false,
+  right: false
+};
+
+
+function drawGHXTrack() {
+  const canvas = document.getElementById("ghxCanvas");
+  if (!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // GRASS
+  ctx.fillStyle = "#347a43";
+  ctx.fillRect(0, 0, w, h);
+
+  // Grass texture
+  for (let i = 0; i < 100; i++) {
+    const x = (i * 137) % w;
+    const y = (i * 83) % h;
+    ctx.fillStyle = i % 2 ? "#39834a" : "#306f3d";
+    ctx.fillRect(x, y, 16, 5);
+  }
+
+  // TRACK CENTERLINE
+  
+function trackPath() {
+  ctx.beginPath();
+
+  // Start straight
+  ctx.moveTo(450, 105);
+  ctx.lineTo(690, 105);
+
+  // Right-side sweeping turn
+  ctx.bezierCurveTo(770, 105, 815, 145, 815, 220);
+  ctx.lineTo(815, 290);
+  ctx.bezierCurveTo(815, 365, 770, 405, 690, 405);
+
+  // Long bottom straight
+  ctx.lineTo(190, 405);
+
+  // Left hairpin
+  ctx.bezierCurveTo(105, 405, 75, 365, 75, 295);
+  ctx.lineTo(75, 245);
+  ctx.bezierCurveTo(75, 175, 115, 145, 185, 145);
+
+  // Inner chicane
+  ctx.lineTo(270, 145);
+  ctx.bezierCurveTo(325, 145, 350, 180, 350, 225);
+  ctx.bezierCurveTo(350, 270, 385, 290, 425, 290);
+  ctx.bezierCurveTo(465, 290, 490, 260, 490, 220);
+
+  // Return to start straight
+  ctx.bezierCurveTo(490, 155, 475, 105, 450, 105);
+
+  ctx.closePath();
+}
+
+  // Outer barriers
+  trackPath();
+  ctx.strokeStyle = "#20252b";
+  ctx.lineWidth = 104;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  // Red-white kerbs
+  trackPath();
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 92;
+  ctx.setLineDash([28, 22]);
+  ctx.stroke();
+
+  trackPath();
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 92;
+  ctx.setLineDash([28, 22]);
+  ctx.lineDashOffset = 28;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
+
+  // Asphalt
+  trackPath();
+  ctx.strokeStyle = "#555d66";
+  ctx.lineWidth = 76;
+  ctx.stroke();
+
+  // Road edge lines
+  trackPath();
+  ctx.strokeStyle = "#e5e7eb";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Center dashed line
+  trackPath();
+  ctx.strokeStyle = "rgba(255,255,255,0.25)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([18, 25]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // PIT LANE - SEPARATE PADDOCK
+ctx.fillStyle = "#252b32";
+ctx.fillRect(165, 25, 235, 42);
+
+ctx.fillStyle = "#64748b";
+ctx.fillRect(165, 25, 235, 4);
+
+ctx.fillStyle = "#e5e7eb";
+ctx.font = "bold 12px Arial";
+ctx.fillText("GHX PIT LANE", 235, 51);
+
+// Pit garage
+for (let i = 0; i < 3; i++) {
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(175 + i * 73, 5, 65, 17);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(181 + i * 73, 9, 53, 9);
+}
+
+  // OUTSIDE TRACK DECORATIONS
+const trees = [
+  [20, 150], [20, 330],
+  [880, 150], [880, 330],
+  [250, 475], [450, 475], [650, 475]
+];
+
+trees.forEach(([x, y]) => {
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.beginPath();
+  ctx.arc(x + 3, y + 4, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#14532d";
+  ctx.beginPath();
+  ctx.arc(x, y, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#22a34a";
+  ctx.beginPath();
+  ctx.arc(x - 3, y - 3, 8, 0, Math.PI * 2);
+  ctx.fill();
+});
+
+  // GRANDSTAND
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(35, 25, 110, 55);
+
+  ctx.fillStyle = "#94a3b8";
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(42 + i * 17, 34, 10, 35);
+  }
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11px Arial";
+  ctx.fillText("GRANDSTAND", 45, 20);
+
+  // START / FINISH LINE
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 2; j++) {
+      ctx.fillStyle = (i + j) % 2 === 0 ? "#fff" : "#111827";
+      ctx.fillRect(520 + j * 12, 67 + i * 9, 12, 9);
+    }
+  }
+
+  // PLAYER CAR
+  ctx.save();
+  ctx.translate(ghxCarX, ghxCarY);
+  ctx.rotate(ghxCarAngle + Math.PI);
+
+  // Wheels
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(-17, -15, 12, 7);
+  ctx.fillRect(8, -15, 12, 7);
+  ctx.fillRect(-17, 8, 12, 7);
+  ctx.fillRect(8, 8, 12, 7);
+
+  // Body
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.roundRect(-25, -11, 50, 22, 6);
+  ctx.fill();
+
+  // Windshield
+  ctx.fillStyle = "#bae6fd";
+  ctx.fillRect(-10, -9, 15, 18);
+
+  // Headlights
+  ctx.fillStyle = "#fef08a";
+  ctx.fillRect(-24, -8, 4, 5);
+  ctx.fillRect(-24, 3, 4, 5);
+
+  ctx.restore();
+}
+
+// GHX RACING - MOVEMENT ENGINE
+
+// GHX RACING - MOVEMENT ENGINE
+let ghxRunning = false;
+let ghxStartTime = 0;
+let ghxElapsed = 0;
+
+function updateGHXTimer() {
+  if (!ghxRunning) return;
+
+  ghxElapsed = performance.now() - ghxStartTime;
+
+  const totalSeconds = ghxElapsed / 1000;
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = Math.floor(totalSeconds % 60);
+  const centiseconds = Math.floor(
+    (totalSeconds % 1) * 100
+  );
+
+  document.getElementById("ghxTimer").textContent =
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds).padStart(2, "0") + "." +
+    String(centiseconds).padStart(2, "0");
+}
+
+
+// GHX MANUAL TRANSMISSION
+let ghxGear = 1;
+
+function changeGHXGear(direction) {
+  ghxGear = Math.max(1, Math.min(5, ghxGear + direction));
+
+  const gearDisplay = document.getElementById("ghxGear");
+  if (gearDisplay) {
+    gearDisplay.textContent = ghxGear;
+  }
+}
+
+// Keyboard: E = up, Q = down
+document.addEventListener("keydown", function(event) {
+  if (event.repeat) return;
+
+  const key = event.key.toLowerCase();
+
+  if (key === "e") changeGHXGear(1);
+  if (key === "q") changeGHXGear(-1);
+});
+
+// Touchscreen buttons
+document.getElementById("ghxGearUp")
+  ?.addEventListener("click", () => changeGHXGear(1));
+
+document.getElementById("ghxGearDown")
+  ?.addEventListener("click", () => changeGHXGear(-1));
+
+
+
+function isGHXOnRoad() {
+  const canvas = document.getElementById("ghxCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // Toleransi hitbox: sampai sekitar satu mobil
+  // melewati outline hitam lintasan.
+  //CHOR (<=<)
+  const tolerance = 27;
+  
+  const samples = 16;
+
+  const roadColors = [
+    [85, 93, 102],  // Asphalt
+    [32, 37, 43],   // Black outline
+    [220, 40, 40],  // Red kerb
+    [255, 255, 255] // White kerb
+  ];
+
+  for (let i = 0; i < samples; i++) {
+    const angle = (Math.PI * 2 * i) / samples;
+
+    for (let distance = 0; distance <= tolerance; distance += 8) {
+      const x = Math.round(
+        ghxCarX + Math.cos(angle) * distance
+      );
+      const y = Math.round(
+        ghxCarY + Math.sin(angle) * distance
+      );
+
+      if (
+        x < 0 || y < 0 ||
+        x >= canvas.width || y >= canvas.height
+      ) continue;
+
+      const pixel = ctx.getImageData(x, y, 1, 1).data;
+
+      const isRoadColor = roadColors.some(color =>
+        Math.abs(pixel[0] - color[0]) < 15 &&
+        Math.abs(pixel[1] - color[1]) < 15 &&
+        Math.abs(pixel[2] - color[2]) < 15
+      );
+
+      if (isRoadColor) return true;
+    }
+  }
+
+  return false;
+}
+
+// GHX RACING - CHECKPOINT SYSTEM
+let ghxCheckpointIndex = 0;
+let ghxLapCompleted = false;
+let ghxReadyToFinish = false;
+let ghxRewardClaimed = false;
+let ghxPreviousCarX = 0;
+
+// GHX GARAGE DATA
+let ghxOwnedCars = ["starter"];
+let ghxActiveCar = "starter";
+
+const ghxCarDatabase = {
+  starter: {
+    name: "GHX Rookie",
+    speed: 100,
+    acceleration: 100,
+    handling: 100,
+    price: 0
+  },
+  speedster: {
+    name: "GHX Speedster",
+    speed: 140,
+    acceleration: 110,
+    handling: 85,
+    price: 300
+  },
+  racer: {
+    name: "GHX Racer",
+    speed: 110,
+    acceleration: 130,
+    handling: 120,
+    price: 500
+  }
+};
+
+function renderGHXGarage() {
+  const container = document.getElementById("ghxGarageCars");
+
+  container.innerHTML = "";
+
+  ghxOwnedCars.forEach(carId => {
+    const car = ghxCarDatabase[carId];
+    if (!car) return;
+
+    const active = carId === ghxActiveCar;
+
+    container.innerHTML += `
+      <div class="card">
+        <h3>${car.name}</h3>
+
+        <p>⚡ Speed: ${car.speed}</p>
+        <p>🚀 Acceleration: ${car.acceleration}</p>
+        <p>🎯 Handling: ${car.handling}</p>
+
+        <button
+          onclick="selectGHXCar('${carId}')"
+          ${active ? "disabled" : ""}
+        >
+          ${active ? "ACTIVE CAR" : "SELECT CAR"}
+        </button>
+      </div>
+    `;
+  });
+}
+
+function selectGHXCar(carId) {
+  if (!ghxOwnedCars.includes(carId)) return;
+
+  ghxActiveCar = carId;
+  saveGHXGarage();
+  renderGHXGarage();
+}
+
+function renderGHXCarShop() {
+  const container = document.getElementById("ghxShopCars");
+  const cashDisplay = document.getElementById("ghxShopCash");
+
+  cashDisplay.textContent = cryptoCash.toFixed(2);
+  container.innerHTML = "";
+
+  Object.entries(ghxCarDatabase).forEach(([carId, car]) => {
+    if (ghxOwnedCars.includes(carId)) return;
+
+    const canAfford = cryptoCash >= car.price;
+
+    container.innerHTML += `
+      <div class="card">
+        <h3>${car.name}</h3>
+
+        <p>⚡ Speed: ${car.speed}</p>
+        <p>🚀 Acceleration: ${car.acceleration}</p>
+        <p>🎯 Handling: ${car.handling}</p>
+        <p>💵 Price: $${car.price}</p>
+
+        <button
+          onclick="buyGHXCar('${carId}')"
+          ${canAfford ? "" : "disabled"}
+        >
+          ${canAfford ? "BUY CAR" : "NOT ENOUGH CASH"}
+        </button>
+      </div>
+    `;
+  });
+}
+
+function buyGHXCar(carId) {
+  const car = ghxCarDatabase[carId];
+
+  if (!car) return;
+
+  if (ghxOwnedCars.includes(carId)) {
+    return showTradeMessage("You already own this car!");
+  }
+
+  if (cryptoCash < car.price) {
+    return showTradeMessage("Not enough USD cash!");
+  }
+
+  // Deduct USD cash
+  cryptoCash = +(cryptoCash - car.price).toFixed(2);
+
+  // Add car to Garage
+  ghxOwnedCars.push(carId);
+
+  saveGHXGarage();
+
+  // Update wallet and save
+  updateCryptoWallet();
+  saveCryptoGame();
+
+  // Refresh Garage and Shop
+  renderGHXGarage();
+  renderGHXCarShop();
+
+  showTradeMessage("Successfully purchased " + car.name + "!");
+}
+
+function saveGHXGarage() {
+  const garageData = {
+    ownedCars: ghxOwnedCars,
+    activeCar: ghxActiveCar
+  };
+
+  localStorage.setItem(
+    "ghxGarageSave",
+    JSON.stringify(garageData)
+  );
+}
+
+function loadGHXGarage() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem("ghxGarageSave") || "null"
+    );
+
+    if (!saved) return;
+
+    if (Array.isArray(saved.ownedCars)) {
+      ghxOwnedCars = [
+        ...new Set(saved.ownedCars.filter(id => ghxCarDatabase[id]))
+      ];
+    }
+
+    if (!ghxOwnedCars.includes("starter")) {
+      ghxOwnedCars.unshift("starter");
+    }
+
+    ghxActiveCar = ghxOwnedCars.includes(saved.activeCar)
+      ? saved.activeCar
+      : "starter";
+
+  } catch (error) {
+    console.error("Garage load failed:", error);
+  }
+}
+
+const ghxCheckpoints = [
+  { x: 780, y: 160 },
+  { x: 780, y: 340 },
+  { x: 450, y: 405 },
+  { x: 75, y: 270 },
+  { x: 230, y: 145 },
+  { x: 420, y: 270 }
+];
+
+function showGHXResults() {
+  if (ghxRewardClaimed) return;
+  ghxRewardClaimed = true;
+
+  const time = ghxElapsed / 1000;
+
+  let medal = "❌ FAILED";
+  let reward = 0;
+
+  if (time <= 7) {
+    medal = "🥇 GOLD";
+    reward = 0.10;
+  } else if (time <= 10) {
+    medal = "🥈 SILVER";
+    reward = 0.05;
+  } else if (time <= 13) {
+    medal = "🥉 BRONZE";
+    reward = 0.02;
+  }
+
+  document.getElementById("ghxFinalTime").textContent =
+    document.getElementById("ghxTimer").textContent;
+
+  document.getElementById("ghxMedal").textContent = medal;
+
+  document.getElementById("ghxReward").textContent =
+    "Reward: +" + reward.toFixed(2) + " GHX";
+
+  document.getElementById("ghxResult").style.display = "block";
+
+  if (reward > 0) {
+    cryptoOwned += reward;
+    saveCryptoGame();
+  }
+}
+
+function checkGHXFinishLine() {
+  if (!ghxRunning || !ghxReadyToFinish) {
+    ghxPreviousCarX = ghxCarX;
+    return;
+  }
+
+  const crossedFinish =
+    ghxPreviousCarX < 520 &&
+    ghxCarX >= 520 &&
+    ghxCarY >= 65 &&
+    ghxCarY <= 145;
+
+  if (crossedFinish) {
+    ghxLapCompleted = true;
+    ghxRunning = false;
+
+    console.log("LAP COMPLETED!");
+
+    showGHXResults();
+  }
+
+  ghxPreviousCarX = ghxCarX;
+}
+
+function updateGHXCheckpoints() {
+  if (!ghxRunning || ghxLapCompleted) return;
+
+  if (ghxCheckpointIndex >= ghxCheckpoints.length) {
+  ghxReadyToFinish = true;
+  return;
+}
+
+const checkpoint = ghxCheckpoints[ghxCheckpointIndex];
+
+  // Semua checkpoint sudah dilewati
+  if (ghxCheckpointIndex >= ghxCheckpoints.length) {
+  ghxReadyToFinish = true;
+  return;
+}
+
+  const dx = ghxCarX - checkpoint.x;
+  const dy = ghxCarY - checkpoint.y;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance < 48) {
+    ghxCheckpointIndex++;
+    document.getElementById("ghxCheckpoint").textContent =
+    ghxCheckpointIndex + "/" + ghxCheckpoints.length;
+
+    console.log(
+      "Checkpoint:",
+      ghxCheckpointIndex,
+      "/",
+      ghxCheckpoints.length
+    );
+  }
+}
+
+
+
+function updateGHXCar() {
+  // ACTIVE CAR PERFORMANCE
+  const activeCar =
+    ghxCarDatabase[ghxActiveCar] || ghxCarDatabase.starter;
+
+  const speedMultiplier = activeCar.speed / 100;
+  const accelerationMultiplier = activeCar.acceleration / 100;
+  const handlingMultiplier = activeCar.handling / 100;
+
+  // GEAR PERFORMANCE
+  const baseGearMaxSpeed = [0, 2.0, 3.0, 4.0, 4.8, 5.5];
+  const baseGearAcceleration = [
+    0, 0.20, 0.16, 0.13, 0.10, 0.08
+  ];
+
+  const gearMaxSpeed = baseGearMaxSpeed.map(
+    speed => speed * speedMultiplier
+  );
+
+  const gearAcceleration = baseGearAcceleration.map(
+    acceleration => acceleration * accelerationMultiplier
+  );
+
+  // ROAD DETECTION
+  const onRoad = isGHXOnRoad();
+
+  // ACCELERATION
+  if (ghxKeys.gas) {
+    if (ghxCarSpeed < gearMaxSpeed[ghxGear]) {
+      ghxCarSpeed += gearAcceleration[ghxGear] *
+        (onRoad ? 1 : 0.25);
+    }
+  }
+
+  // BRAKING
+  if (ghxKeys.brake) {
+    ghxCarSpeed -= 0.18;
+  }
+
+  // FRICTION
+  ghxCarSpeed *= onRoad ? 0.985 : 0.94;
+
+  // SPEED LIMIT
+  const roadSpeedLimit = gearMaxSpeed[ghxGear] *
+    (onRoad ? 1 : 0.45);
+
+  ghxCarSpeed = Math.max(
+    -2,
+    Math.min(roadSpeedLimit, ghxCarSpeed)
+  );
+
+  // STEERING
+  if (Math.abs(ghxCarSpeed) > 0.1) {
+    const direction = ghxCarSpeed >= 0 ? 1 : -1;
+    const steeringPower = 0.045 * handlingMultiplier;
+
+    if (ghxKeys.left) {
+      ghxCarAngle -= steeringPower * direction;
+    }
+
+    if (ghxKeys.right) {
+      ghxCarAngle += steeringPower * direction;
+    }
+  }
+
+  // MOVE CAR
+  ghxCarX += Math.cos(ghxCarAngle) * ghxCarSpeed;
+  ghxCarY += Math.sin(ghxCarAngle) * ghxCarSpeed;
+
+  // KEEP CAR INSIDE CANVAS
+  ghxCarX = Math.max(25, Math.min(875, ghxCarX));
+  ghxCarY = Math.max(25, Math.min(475, ghxCarY));
+
+  // SPEEDOMETER
+  document.getElementById("ghxSpeed").textContent =
+    Math.round(Math.abs(ghxCarSpeed) * 20);
+}
+
+
+function ghxGameLoop() {
+  if (!ghxRunning) return;
+
+  updateGHXCar();
+  updateGHXCheckpoints();
+  updateGHXTimer();
+  checkGHXFinishLine(); 
+  drawGHXTrack();
+
+  requestAnimationFrame(ghxGameLoop);
+}
+
+function startGHXRacing() {
+  if (ghxRunning) return;
+
+  ghxCarX = 545;
+  ghxCarY = 105;
+  ghxCarAngle = 0;
+  ghxCarSpeed = 0;
+  ghxGear = 1;
+  document.getElementById("ghxGear").textContent = "1";
+
+  ghxElapsed = 0;
+  ghxStartTime = performance.now();
+  ghxCheckpointIndex = 0;
+  ghxLapCompleted = false;
+  ghxReadyToFinish = false;
+  document.getElementById("ghxCheckpoint").textContent = "0/6";
+
+  document.getElementById("ghxTimer").textContent =
+  "00:00.00";
+
+  ghxRunning = true;
+  ghxGameLoop();
+}
+
+// Keyboard controls
+document.addEventListener("keydown", function(event) {
+  const key = event.key.toLowerCase();
+
+  if (key === "w" || key === "arrowup") ghxKeys.gas = true;
+  if (key === "s" || key === "arrowdown") ghxKeys.brake = true;
+  if (key === "a" || key === "arrowleft") ghxKeys.left = true;
+  if (key === "d" || key === "arrowright") ghxKeys.right = true;
+});
+
+document.addEventListener("keyup", function(event) {
+  const key = event.key.toLowerCase();
+
+  if (key === "w" || key === "arrowup") ghxKeys.gas = false;
+  if (key === "s" || key === "arrowdown") ghxKeys.brake = false;
+  if (key === "a" || key === "arrowleft") ghxKeys.left = false;
+  if (key === "d" || key === "arrowright") ghxKeys.right = false;
+});
+
+// Touch controls
+function bindGHXButton(id, key) {
+  const button = document.getElementById(id);
+  if (!button) return;
+
+  button.addEventListener("pointerdown", function(event) {
+    event.preventDefault();
+    ghxKeys[key] = true;
+    button.setPointerCapture(event.pointerId);
+  });
+
+  function release() {
+    ghxKeys[key] = false;
+  }
+
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+}
+
+bindGHXButton("ghxGas", "gas");
+bindGHXButton("ghxBrake", "brake");
+bindGHXButton("ghxLeft", "left");
+bindGHXButton("ghxRight", "right");
+
+// Load and render GHX Garage
+loadGHXGarage();
+renderGHXGarage();
+renderGHXCarShop();
+
+// Draw track when page loads
+drawGHXTrack();
+
 
 startMinesweeper();
 
