@@ -1292,6 +1292,58 @@ html.dark .backup-option {
   color: #374151;
 }
 
+  
+/* MINESWEEPER */
+#minesweeperInfo {
+  display: flex;
+  justify-content: space-between;
+  margin: 15px 0;
+  font-size: 15px;
+}
+
+#minesweeperStatus {
+  text-align: center;
+  margin: 15px 0;
+  font-weight: bold;
+}
+
+#minesweeperBoard {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+  width: min(100%, 360px);
+  margin: 20px auto;
+}
+
+.mine-cell {
+  aspect-ratio: 1;
+  border: 1px solid #9ca3af;
+  border-radius: 5px;
+  background: #d1d5db;
+  color: #1f2937;
+  font-weight: bold;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mine-cell:hover {
+  background: #9ca3af;
+}
+
+.mine-cell.revealed {
+  background: #f3f4f6;
+  cursor: default;
+}
+
+.mine-cell.flagged {
+  background: #fef3c7;
+}
+
+.mine-cell.mine-hit {
+  background: #ef4444;
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1975,6 +2027,30 @@ html.dark .backup-option {
 
 </section>
 
+
+<!-- MINESWEEPER -->
+<section id="minesweeper">
+  <h3 class="section-title">💣 Minesweeper</h3>
+
+  <div class="card">
+    <div id="minesweeperInfo">
+      <span>💣 Mines: <b id="mineCount">10</b></span>
+      <span>⏱️ Time: <b id="mineTimer">0</b>s</span>
+    </div>
+
+    <div id="minesweeperStatus">
+      Find all safe tiles!
+    </div>
+
+    <div id="minesweeperBoard"></div>
+
+    <button class="action" onclick="startMinesweeper()">
+      🔄 New Game
+    </button>
+  </div>
+</section>
+
+  
 <!-- CHESS -->
 <section id="chess">
   <h3 class="section-title">♟️ Chess 1v1</h3>
@@ -4988,6 +5064,231 @@ function deleteScheduleClass(id) {
 
 renderWeeklySchedule();
 renderTodaySchedule();
+
+  
+// MINESWEEPER GAME
+const mineRows = 9;
+const mineCols = 9;
+const totalMines = 10;
+
+let mineBoard = [];
+let mineGameOver = false;
+let mineStarted = false;
+let mineSeconds = 0;
+let mineTimerInterval = null;
+let mineFlags = 0;
+let mineRevealed = 0;
+
+function startMinesweeper() {
+  clearInterval(mineTimerInterval);
+
+  mineBoard = [];
+  mineGameOver = false;
+  mineStarted = false;
+  mineSeconds = 0;
+  mineFlags = 0;
+  mineRevealed = 0;
+
+  document.getElementById("mineTimer").textContent = "0";
+  document.getElementById("mineCount").textContent = totalMines;
+  document.getElementById("minesweeperStatus").textContent =
+    "Find all safe tiles!";
+
+  for (let r = 0; r < mineRows; r++) {
+    mineBoard[r] = [];
+
+    for (let c = 0; c < mineCols; c++) {
+      mineBoard[r][c] = {
+        mine: false,
+        number: 0,
+        revealed: false,
+        flagged: false
+      };
+    }
+  }
+
+  renderMinesweeper();
+}
+
+function placeMines(safeRow, safeCol) {
+  let placed = 0;
+
+  while (placed < totalMines) {
+    const r = Math.floor(Math.random() * mineRows);
+    const c = Math.floor(Math.random() * mineCols);
+
+    if (
+      mineBoard[r][c].mine ||
+      (r === safeRow && c === safeCol)
+    ) continue;
+
+    mineBoard[r][c].mine = true;
+    placed++;
+  }
+
+  for (let r = 0; r < mineRows; r++) {
+    for (let c = 0; c < mineCols; c++) {
+      if (mineBoard[r][c].mine) continue;
+
+      let count = 0;
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr;
+          const nc = c + dc;
+
+          if (
+            nr >= 0 && nr < mineRows &&
+            nc >= 0 && nc < mineCols &&
+            mineBoard[nr][nc].mine
+          ) {
+            count++;
+          }
+        }
+      }
+
+      mineBoard[r][c].number = count;
+    }
+  }
+}
+
+function renderMinesweeper() {
+  const board = document.getElementById("minesweeperBoard");
+  board.innerHTML = "";
+
+  for (let r = 0; r < mineRows; r++) {
+    for (let c = 0; c < mineCols; c++) {
+      const cell = mineBoard[r][c];
+      const button = document.createElement("button");
+
+      button.className = "mine-cell";
+
+      if (cell.revealed) {
+        button.classList.add("revealed");
+
+        if (cell.mine) {
+          button.textContent = "💣";
+          if (mineGameOver) button.classList.add("mine-hit");
+        } else if (cell.number > 0) {
+          button.textContent = cell.number;
+        }
+      } else if (cell.flagged) {
+        button.textContent = "🚩";
+        button.classList.add("flagged");
+      }
+
+      button.addEventListener("click", () => {
+        revealMineCell(r, c);
+      });
+
+      button.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        toggleMineFlag(r, c);
+      });
+
+      board.appendChild(button);
+    }
+  }
+}
+
+function revealMineCell(r, c) {
+  if (mineGameOver) return;
+
+  const cell = mineBoard[r][c];
+
+  if (cell.revealed || cell.flagged) return;
+
+  if (!mineStarted) {
+    mineStarted = true;
+    placeMines(r, c);
+
+    mineTimerInterval = setInterval(() => {
+      mineSeconds++;
+      document.getElementById("mineTimer").textContent =
+        mineSeconds;
+    }, 1000);
+  }
+
+  if (cell.mine) {
+    cell.revealed = true;
+    endMinesweeper(false);
+    return;
+  }
+
+  revealMineArea(r, c);
+  renderMinesweeper();
+  checkMinesweeperWin();
+}
+
+function revealMineArea(r, c) {
+  if (
+    r < 0 || r >= mineRows ||
+    c < 0 || c >= mineCols
+  ) return;
+
+  const cell = mineBoard[r][c];
+
+  if (cell.revealed || cell.flagged || cell.mine) return;
+
+  cell.revealed = true;
+  mineRevealed++;
+
+  if (cell.number === 0) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr !== 0 || dc !== 0) {
+          revealMineArea(r + dr, c + dc);
+        }
+      }
+    }
+  }
+}
+
+function toggleMineFlag(r, c) {
+  if (mineGameOver) return;
+
+  const cell = mineBoard[r][c];
+
+  if (cell.revealed) return;
+
+  cell.flagged = !cell.flagged;
+  mineFlags += cell.flagged ? 1 : -1;
+
+  document.getElementById("mineCount").textContent =
+    totalMines - mineFlags;
+
+  renderMinesweeper();
+}
+
+function checkMinesweeperWin() {
+  if (mineRevealed === mineRows * mineCols - totalMines) {
+    endMinesweeper(true);
+  }
+}
+
+function endMinesweeper(won) {
+  mineGameOver = true;
+  clearInterval(mineTimerInterval);
+
+  if (!won) {
+    mineBoard.forEach(row => {
+      row.forEach(cell => {
+        if (cell.mine) cell.revealed = true;
+      });
+    });
+
+    document.getElementById("minesweeperStatus").textContent =
+      "💥 Boom! Game Over!";
+  } else {
+    document.getElementById("minesweeperStatus").textContent =
+      "🏆 You Win! Time: " + mineSeconds + "s";
+  }
+
+  renderMinesweeper();
+}
+
+startMinesweeper();
+
 
 </script>
 
