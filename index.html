@@ -1505,6 +1505,9 @@ html.dark .backup-option {
   <button onclick="showSection('schedule')">
   🗓️<br>Schedule
   </button>
+  <button onclick="showSection('minesweeper')">
+  💣<br>Minesweeper
+  </button>
 
 </section>
 
@@ -5083,11 +5086,6 @@ let mineTimerInterval = null;
 let mineFlags = 0;
 let mineRevealed = 0;
 
-mineFlagMode = false;
-
-document.getElementById("mineModeButton").textContent =
-  "🚩 Flag Mode: OFF";
-
 let mineFlagMode = false;
 
 function toggleMineMode() {
@@ -5106,6 +5104,11 @@ function startMinesweeper() {
   mineSeconds = 0;
   mineFlags = 0;
   mineRevealed = 0;
+
+  mineFlagMode = false;
+
+document.getElementById("mineModeButton").textContent =
+  "🚩 Flag Mode: OFF";
 
   document.getElementById("mineTimer").textContent = "0";
   document.getElementById("mineCount").textContent = totalMines;
