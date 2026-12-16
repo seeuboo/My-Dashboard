@@ -4500,15 +4500,6 @@ async function checkGHXAdmin() {
   console.log("GHX Admin:", isGhXAdmin);
 }
 
-checkGHXAdmin();
-
-  isGhXAdmin = data === true;
-
-  console.log("GHX Admin:", isGhXAdmin);
-}
-
-checkGHXAdmin();
-
 // CLOUD SYNC CONFIG
 const dashboardKeys = [
   "myHabits",
@@ -4662,11 +4653,11 @@ async function signIn() {
   await checkLoginStatus();
   await checkGHXAdmin();
 
-  async function updateGlobalGHXPrice(newPrice) {
+async function updateGlobalGHXPrice(newPrice) {
   const message = document.getElementById("ghxAdminMessage");
 
   if (!isGhXAdmin) {
-    message.textContent = "Access denied!";
+    if (message) message.textContent = "Access denied!";
     return;
   }
 
@@ -4675,7 +4666,7 @@ async function signIn() {
     newPrice <= 0 ||
     newPrice > 1000000000000
   ) {
-    message.textContent = "Invalid price!";
+    if (message) message.textContent = "Invalid price!";
     return;
   }
 
@@ -4695,22 +4686,23 @@ async function signIn() {
 
   if (error) {
     console.error("GHX update failed:", error);
-    message.textContent = "Update failed: " + error.message;
+    if (message) message.textContent = "Update failed: " + error.message;
     return;
   }
 
-  message.textContent =
-    "GHX price updated globally to $" + newPrice;
+  if (message) {
+    message.textContent = "GHX price updated globally to $" + newPrice;
+  }
 }
 
 async function setGHXPrice() {
   const input = document.getElementById("ghxCustomPrice");
+  if (!input) return;
   await updateGlobalGHXPrice(Number(input.value));
 }
 
 async function resetGHXPrice() {
   await updateGlobalGHXPrice(100);
-}
 }
 
 async function signOut() {
