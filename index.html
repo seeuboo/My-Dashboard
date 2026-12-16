@@ -2075,6 +2075,32 @@ html.dark .backup-option {
     </p>
   </div>
 
+  <div id="ghxAdminPanel" style="display:none; margin-top:15px; padding:15px; border:1px solid #888; border-radius:10px;">
+  <h3>🔐 GHX Admin Control</h3>
+
+  <label>Custom GHX Price (USD)</label>
+
+  <input
+    type="number"
+    id="ghxCustomPrice"
+    min="0.00000001"
+    max="1000000000000"
+    step="0.00000001"
+    placeholder="Enter price"
+    style="width:100%; padding:10px; margin:8px 0;"
+  >
+
+  <button onclick="setGHXPrice()">
+    Update GHX Price
+  </button>
+
+  <button onclick="resetGHXPrice()">
+    Reset to $100
+  </button>
+
+  <p id="ghxAdminMessage"></p>
+</div>
+
   <!-- TRADING -->
   <div class="card">
     <h3>📊 Trade GHX</h3>
@@ -4081,10 +4107,7 @@ let cryptoCash = 10000;
 let cryptoOwned = 12;
 let cryptoCostBasis = 0;
 
-setInterval(() => {
-  updateCryptoPrice();
-  updateCryptoWallet();
-}, 5000);
+// GHX price will be synchronized from the global market.
 
 function updateCryptoWallet() {
   const portfolio = cryptoCash + (cryptoOwned * cryptoPrice);
@@ -4183,12 +4206,9 @@ const CRYPTO_SAVE_KEY = "ghxSimulatorSave";
 
 function saveCryptoGame() {
   const saveData = {
-    cryptoPrice,
-    previousPrice,
     cryptoCash,
     cryptoOwned,
-    cryptoCostBasis,
-    cryptoPriceHistory
+    cryptoCostBasis
   };
 
   try {
@@ -4210,28 +4230,23 @@ function loadCryptoGame() {
 
     if (
       !data ||
-      !Number.isFinite(data.cryptoPrice) ||
       !Number.isFinite(data.cryptoCash) ||
       !Number.isFinite(data.cryptoOwned) ||
-      !Number.isFinite(data.cryptoCostBasis) ||
-      !Array.isArray(data.cryptoPriceHistory)
+      !Number.isFinite(data.cryptoCostBasis)
     ) return;
 
-    cryptoPrice = data.cryptoPrice;
-    previousPrice = data.previousPrice;
     cryptoCash = data.cryptoCash;
     cryptoOwned = data.cryptoOwned;
     cryptoCostBasis = data.cryptoCostBasis;
-    cryptoPriceHistory = data.cryptoPriceHistory;
 
     updateCryptoWallet();
 
-    console.log("Crypto save loaded!");
+    console.log("Crypto wallet loaded!");
   } catch (error) {
     console.error("Crypto load failed:", error);
   }
 }
-
+  
 loadCryptoGame();
 
 
@@ -4359,7 +4374,7 @@ function generateCryptoNews() {
   `;
 }
 
-setInterval(generateCryptoNews, 30000);
+// GHX market news will be synchronized separately.
 
 const SUPABASE_URL = "https://tjwmxgexcmzlzsrmdwsr.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_KavHh8LWJqvyC-w7ugUocA_PAgiRCPE";
@@ -4370,6 +4385,129 @@ const supabaseClient = window.supabase.createClient(
 );
 
 console.log("Supabase connected!");
+
+let isGhXAdmin = false;
+
+async function loadGlobalGHXMarket() {
+  const { data, error } = await supabaseClient
+    .from("ghx_market")
+    .select("price, history")
+    .eq("id", 1)
+    .single();
+
+  if (error) {
+    console.error("Failed to load GHX market:", error);
+    return;
+  }
+
+  const newPrice = Number(data.price);
+
+  if (!Number.isFinite(newPrice) || newPrice <= 0) {
+    console.error("Invalid GHX market price!");
+    return;
+  }
+
+  previousPrice = cryptoPrice;
+  cryptoPrice = newPrice;
+
+  if (
+    Array.isArray(data.history) &&
+    data.history.length > 0 &&
+    data.history.every(
+      price => Number.isFinite(Number(price)) && Number(price) > 0
+    )
+  ) {
+    cryptoPriceHistory = data.history.map(Number);
+  }
+
+  const priceElement = document.getElementById("cryptoPrice");
+
+  if (priceElement) {
+    priceElement.textContent = "$" + cryptoPrice.toFixed(2);
+  }
+
+  drawCryptoChart();
+  updateCryptoWallet();
+}
+
+loadGlobalGHXMarket();
+
+supabaseClient
+  .channel("ghx-global-market")
+  .on(
+    "postgres_changes",
+    {
+      event: "UPDATE",
+      schema: "public",
+      table: "ghx_market",
+      filter: "id=eq.1"
+    },
+    payload => {
+      const data = payload.new;
+      const newPrice = Number(data.price);
+
+      if (!Number.isFinite(newPrice) || newPrice <= 0) {
+        return;
+      }
+
+      previousPrice = cryptoPrice;
+      cryptoPrice = newPrice;
+
+      if (Array.isArray(data.history)) {
+        cryptoPriceHistory = data.history.map(Number);
+      }
+
+      const priceElement = document.getElementById("cryptoPrice");
+
+      if (priceElement) {
+        priceElement.textContent = "$" + cryptoPrice.toFixed(2);
+      }
+
+      drawCryptoChart();
+      updateCryptoWallet();
+
+      console.log("GHX market synchronized!");
+    }
+  )
+  .subscribe();
+
+async function checkGHXAdmin() {
+  const panel = document.getElementById("ghxAdminPanel");
+
+  const { data: sessionData } =
+    await supabaseClient.auth.getSession();
+
+  if (!sessionData.session) {
+    isGhXAdmin = false;
+    if (panel) panel.style.display = "none";
+    return;
+  }
+
+  const { data, error } =
+    await supabaseClient.rpc("is_ghx_admin");
+
+  if (error) {
+    console.error("Admin check failed:", error);
+    isGhXAdmin = false;
+  } else {
+    isGhXAdmin = data === true;
+  }
+
+  if (panel) {
+    panel.style.display = isGhXAdmin ? "block" : "none";
+  }
+
+  console.log("GHX Admin:", isGhXAdmin);
+}
+
+checkGHXAdmin();
+
+  isGhXAdmin = data === true;
+
+  console.log("GHX Admin:", isGhXAdmin);
+}
+
+checkGHXAdmin();
 
 // CLOUD SYNC CONFIG
 const dashboardKeys = [
@@ -4522,6 +4660,57 @@ async function signIn() {
   console.log("Logged in:", data.user.email);
 
   await checkLoginStatus();
+  await checkGHXAdmin();
+
+  async function updateGlobalGHXPrice(newPrice) {
+  const message = document.getElementById("ghxAdminMessage");
+
+  if (!isGhXAdmin) {
+    message.textContent = "Access denied!";
+    return;
+  }
+
+  if (
+    !Number.isFinite(newPrice) ||
+    newPrice <= 0 ||
+    newPrice > 1000000000000
+  ) {
+    message.textContent = "Invalid price!";
+    return;
+  }
+
+  const updatedHistory = [
+    ...cryptoPriceHistory,
+    newPrice
+  ].slice(-60);
+
+  const { error } = await supabaseClient
+    .from("ghx_market")
+    .update({
+      price: newPrice,
+      history: updatedHistory,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", 1);
+
+  if (error) {
+    console.error("GHX update failed:", error);
+    message.textContent = "Update failed: " + error.message;
+    return;
+  }
+
+  message.textContent =
+    "GHX price updated globally to $" + newPrice;
+}
+
+async function setGHXPrice() {
+  const input = document.getElementById("ghxCustomPrice");
+  await updateGlobalGHXPrice(Number(input.value));
+}
+
+async function resetGHXPrice() {
+  await updateGlobalGHXPrice(100);
+}
 }
 
 async function signOut() {
