@@ -4650,8 +4650,9 @@ async function signIn() {
   message.textContent = "Login successful! Welcome!";
   console.log("Logged in:", data.user.email);
 
-  await checkLoginStatus();
-  await checkGHXAdmin();
+    await checkLoginStatus();
+    await checkGHXAdmin();
+}
 
 async function updateGlobalGHXPrice(newPrice) {
   const message = document.getElementById("ghxAdminMessage");
