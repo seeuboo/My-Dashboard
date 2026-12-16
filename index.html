@@ -4234,46 +4234,6 @@ function loadCryptoGame() {
 
 loadCryptoGame();
 
-function setGhxMarketPrice(newPrice) {
-  if (
-    !Number.isFinite(newPrice) ||
-    newPrice < 0.01 ||
-    newPrice > 1000000000
-  ) {
-    document.getElementById("ghxAdminMessage").textContent =
-      "Invalid price! Use $0.01 - $1,000,000,000.";
-    return;
-  }
-
-  cryptoPrice = newPrice;
-  previousPrice = newPrice;
-  cryptoPriceHistory = [newPrice];
-
-  updateCryptoWallet();
-  drawCryptoChart();
-  saveCryptoGame();
-
-  document.getElementById("cryptoPrice").textContent =
-    "$" + newPrice.toFixed(2);
-
-  document.getElementById("cryptoChange").textContent = "0.00%";
-
-  document.getElementById("ghxAdminMessage").textContent =
-    "Market price successfully updated!";
-}
-
-function resetGhxMarket() {
-  setGhxMarketPrice(100);
-  document.getElementById("customGhxPrice").value = 100;
-}
-
-function customizeGhxMarket() {
-  const price = Number(
-    document.getElementById("customGhxPrice").value
-  );
-
-  setGhxMarketPrice(price);
-}
 
 function drawCryptoChart() {
   const canvas = document.getElementById("cryptoChart");
