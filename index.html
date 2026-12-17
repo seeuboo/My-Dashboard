@@ -4260,36 +4260,57 @@ function drawCryptoChart() {
   if (!canvas) return;
 
   const ctx = canvas.getContext("2d");
-  const width = canvas.clientWidth;
+  if (!ctx) return;
+
+  const width =
+    canvas.getBoundingClientRect().width ||
+    canvas.parentElement?.clientWidth ||
+    300;
+
   const height = 220;
+  const dpr = window.devicePixelRatio || 1;
 
-  canvas.width = width * devicePixelRatio;
-  canvas.height = height * devicePixelRatio;
+  canvas.style.width = "100%";
+  canvas.style.height = height + "px";
 
-  ctx.scale(devicePixelRatio, devicePixelRatio);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
 
-  const prices = cryptoPriceHistory;
+  const prices = cryptoPriceHistory.filter(
+    price => Number.isFinite(price) && price > 0
+  );
+
+  if (prices.length === 0) return;
+
   const min = Math.min(...prices) - 2;
   const max = Math.max(...prices) + 2;
   const range = max - min || 1;
 
-  ctx.strokeStyle = "#88888833";
+  ctx.strokeStyle = "#888888";
+  ctx.globalAlpha = 0.35;
   ctx.lineWidth = 1;
 
   for (let i = 0; i < 4; i++) {
     const y = (height / 3) * i;
+
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
     ctx.stroke();
   }
 
+  ctx.globalAlpha = 1;
   ctx.beginPath();
 
   prices.forEach((price, index) => {
-    const x = (index / Math.max(prices.length - 1, 1)) * width;
-    const y = height - ((price - min) / range) * height;
+    const x =
+      (index / Math.max(prices.length - 1, 1)) * width;
+
+    const y =
+      height - ((price - min) / range) * height;
 
     if (index === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
