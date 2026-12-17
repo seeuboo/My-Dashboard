@@ -6532,15 +6532,15 @@ function showGHXResults() {
   let medal = "❌ FAILED";
   let reward = 0;
 
-  if (time <= 7) {
+  if (time <= 15) {
     medal = "🥇 GOLD";
-    reward = 0.10;
-  } else if (time <= 10) {
+    reward = 0.5;
+  } else if (time <= 20) {
     medal = "🥈 SILVER";
-    reward = 0.05;
-  } else if (time <= 13) {
+    reward = 0.25;
+  } else if (time <= 25) {
     medal = "🥉 BRONZE";
-    reward = 0.02;
+    reward = 0.125;
   }
 
   document.getElementById("ghxFinalTime").textContent =
