@@ -508,6 +508,50 @@ footer {
 }
 
 
+/* SOUND EFFECT SETTINGS */
+.sfx-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.sfx-setting-row select {
+  min-width: 145px;
+  padding: 10px;
+  border: 1px solid #e1e4e9;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+}
+.sfx-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sfx-switch input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #3867e8;
+}
+.sfx-volume-row {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+}
+.sfx-volume-row input { margin: 5px 0; }
+.sfx-status { margin-top: 10px; font-size: 12px; }
+html.dark #sfxTheme {
+  background: #111827;
+  color: white;
+  border-color: #374151;
+}
+@media (max-width: 500px) {
+  .sfx-setting-row:not(.sfx-volume-row) { align-items: flex-start; flex-direction: column; }
+}
+
 /* DARK MODE */
 
 html.dark body {
@@ -1614,6 +1658,36 @@ html.dark .backup-option {
 
 </section>
 
+<!-- SOUND EFFECT SETTINGS -->
+<section class="card" id="sfxSettings" style="margin-top:20px;">
+  <h3>🔊 Sound Effects</h3>
+  <p>Customize the dashboard's UI and game sound effects.</p>
+
+  <div class="sfx-setting-row">
+    <label for="sfxEnabled">Sound Effects</label>
+    <label class="sfx-switch">
+      <input type="checkbox" id="sfxEnabled" checked>
+      <span>Enabled</span>
+    </label>
+  </div>
+
+  <div class="sfx-setting-row">
+    <label for="sfxTheme">Sound Theme</label>
+    <select id="sfxTheme">
+      <option value="soft">🌿 Soft</option>
+      <option value="tech">💠 Tech</option>
+      <option value="arcade">🕹️ Arcade</option>
+    </select>
+  </div>
+
+  <div class="sfx-setting-row sfx-volume-row">
+    <label for="sfxVolume">Volume: <strong id="sfxVolumeValue">45%</strong></label>
+    <input type="range" id="sfxVolume" min="0" max="100" value="45">
+  </div>
+  <button class="action" type="button" id="sfxTestButton">▶ Test Sound</button>
+  <p id="sfxStatus" class="sfx-status">Settings are saved automatically.</p>
+</section>
+
 <!-- CLASS SCHEDULE -->
 <section id="schedule">
   <h3 class="section-title">🗓️ Class Schedule</h3>
@@ -2479,6 +2553,133 @@ html.dark .backup-option {
 
 <script>
 
+// CENTRALIZED SOUND EFFECT ENGINE
+const SFX_STORAGE = {
+  enabled: "mySfxEnabled",
+  theme: "mySfxTheme",
+  volume: "mySfxVolume"
+};
+
+let sfxEnabled = localStorage.getItem(SFX_STORAGE.enabled) !== "false";
+let sfxTheme = ["soft", "tech", "arcade"].includes(localStorage.getItem(SFX_STORAGE.theme))
+  ? localStorage.getItem(SFX_STORAGE.theme) : "soft";
+let sfxVolume = Number(localStorage.getItem(SFX_STORAGE.volume));
+if (!Number.isFinite(sfxVolume)) sfxVolume = 45;
+sfxVolume = Math.max(0, Math.min(100, sfxVolume));
+let sfxAudioContext = null;
+let sfxLastPlayedAt = 0;
+
+const SFX_PROFILES = {
+  soft: { wave: "sine", sounds: {
+    click: [[520, 0]], success: [[660, 0], [880, 0.09]], error: [[330, 0], [260, 0.12]],
+    buy: [[520, 0], [660, 0.08], [880, 0.16]], sell: [[880, 0], [660, 0.09]],
+    reward: [[660, 0], [784, 0.09], [988, 0.18]], win: [[523, 0], [659, 0.1], [784, 0.2], [1046, 0.3]],
+    lose: [[392, 0], [330, 0.13], [262, 0.26]], move: [[460, 0]]
+  }},
+  tech: { wave: "triangle", sounds: {
+    click: [[740, 0]], success: [[660, 0], [990, 0.07]], error: [[220, 0], [165, 0.1]],
+    buy: [[520, 0], [780, 0.07], [1170, 0.14]], sell: [[980, 0], [650, 0.08]],
+    reward: [[700, 0], [1050, 0.07], [1400, 0.14]], win: [[660, 0], [880, 0.08], [1100, 0.16], [1320, 0.24]],
+    lose: [[440, 0], [330, 0.1], [220, 0.2]], move: [[600, 0]]
+  }},
+  arcade: { wave: "square", sounds: {
+    click: [[880, 0]], success: [[660, 0], [990, 0.08]], error: [[180, 0], [130, 0.1]],
+    buy: [[440, 0], [660, 0.07], [880, 0.14]], sell: [[880, 0], [440, 0.09]],
+    reward: [[660, 0], [880, 0.07], [1100, 0.14]], win: [[523, 0], [659, 0.08], [784, 0.16], [1046, 0.24], [1318, 0.32]],
+    lose: [[392, 0], [294, 0.12], [196, 0.24]], move: [[700, 0]]
+  }}
+};
+
+function getSfxContext() {
+  if (sfxAudioContext) return sfxAudioContext;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  try { sfxAudioContext = new AudioContextClass(); } catch (error) { return null; }
+  return sfxAudioContext;
+}
+
+function playSFX(type = "click") {
+  if (!sfxEnabled || sfxVolume <= 0) return;
+  const context = getSfxContext();
+  if (!context) return;
+  if (context.state === "suspended") context.resume().catch(() => {});
+
+  const profile = SFX_PROFILES[sfxTheme] || SFX_PROFILES.soft;
+  const notes = profile.sounds[type] || profile.sounds.click;
+  const now = context.currentTime;
+  const master = context.createGain();
+  master.gain.value = Math.max(0.0001, sfxVolume / 100) * 0.16;
+  master.connect(context.destination);
+
+  notes.forEach(([frequency, delay]) => {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    const start = now + delay;
+    oscillator.type = profile.wave;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(0.8, start + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + (type === "click" || type === "move" ? 0.055 : 0.12));
+    oscillator.connect(envelope);
+    envelope.connect(master);
+    oscillator.start(start);
+    oscillator.stop(start + (type === "click" || type === "move" ? 0.06 : 0.13));
+  });
+  window.setTimeout(() => { try { master.disconnect(); } catch (error) {} }, 600);
+  sfxLastPlayedAt = Date.now();
+}
+
+function saveSfxSettings() {
+  localStorage.setItem(SFX_STORAGE.enabled, String(sfxEnabled));
+  localStorage.setItem(SFX_STORAGE.theme, sfxTheme);
+  localStorage.setItem(SFX_STORAGE.volume, String(sfxVolume));
+}
+
+function syncSfxControls() {
+  const enabled = document.getElementById("sfxEnabled");
+  const theme = document.getElementById("sfxTheme");
+  const volume = document.getElementById("sfxVolume");
+  const value = document.getElementById("sfxVolumeValue");
+  if (!enabled || !theme || !volume || !value) return;
+  enabled.checked = sfxEnabled;
+  theme.value = sfxTheme;
+  volume.value = String(sfxVolume);
+  value.textContent = sfxVolume + "%";
+}
+
+function initializeSfxSettings() {
+  syncSfxControls();
+  document.getElementById("sfxEnabled").addEventListener("change", event => {
+    sfxEnabled = event.target.checked;
+    saveSfxSettings();
+    document.getElementById("sfxStatus").textContent = sfxEnabled ? "Sound effects enabled." : "Sound effects disabled.";
+    if (sfxEnabled) playSFX("success");
+  });
+  document.getElementById("sfxTheme").addEventListener("change", event => {
+    sfxTheme = event.target.value;
+    saveSfxSettings();
+    document.getElementById("sfxStatus").textContent = "Theme changed to " + sfxTheme + ".";
+    playSFX("success");
+  });
+  document.getElementById("sfxVolume").addEventListener("input", event => {
+    sfxVolume = Math.max(0, Math.min(100, Number(event.target.value) || 0));
+    document.getElementById("sfxVolumeValue").textContent = sfxVolume + "%";
+    saveSfxSettings();
+  });
+  document.getElementById("sfxTestButton").addEventListener("click", () => playSFX("success"));
+
+  // General UI clicks. Game boards and racing controls are excluded to avoid noisy repeats.
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled || button.id === "sfxTestButton") return;
+    if (button.closest("#ghx-controls, .ghx-controls, #chessBoard, #xoxBoard, #minesweeperBoard")) return;
+    if (Date.now() - sfxLastPlayedAt < 90) return;
+    playSFX("click");
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initializeSfxSettings);
+
 let analyticsReady = false;
 
 function refreshAnalytics() {
@@ -3309,6 +3510,7 @@ function spinWheel() {
 
     wheelResult.textContent =
       "🎉 Result: " + wheelOptions[winnerIndex];
+    playSFX("reward");
 
     isSpinning = false;
     spinButton.disabled = false;
@@ -4187,7 +4389,7 @@ function buyCrypto() {
   cryptoCostBasis += cost;
   cryptoOwned += amount;
 
-  showTradeMessage("Successfully bought " + amount + " GHX!");
+  showTradeMessage("Successfully bought " + amount + " GHX!", "buy");
   updateCryptoWallet();
   saveCryptoGame();
 }
@@ -4213,13 +4415,16 @@ function sellCrypto() {
 
   cryptoCash = +(cryptoCash + (amount * cryptoPrice)).toFixed(2);
 
-  showTradeMessage("Successfully sold " + amount + " GHX!");
+  showTradeMessage("Successfully sold " + amount + " GHX!", "sell");
   updateCryptoWallet();
   saveCryptoGame();
 }
 
-function showTradeMessage(message) {
+function showTradeMessage(message, soundType) {
   document.getElementById("tradeMessage").textContent = message;
+  if (soundType) playSFX(soundType);
+  else if (/successfully|purchased/i.test(message)) playSFX("success");
+  else playSFX("error");
 }
 
 updateCryptoWallet();
@@ -5198,6 +5403,7 @@ function handleChessClick(square) {
     });
 
     if (move) {
+      playSFX("move");
       selectedSquare = null;
       legalMoves = [];
 
@@ -5238,6 +5444,7 @@ function choosePromotion(piece) {
   document.getElementById("promotionMenu").style.display = "none";
 
   if (move) {
+    playSFX("move");
     updateChessMoveCount();
     updateChessHistory();
   }
@@ -5255,12 +5462,14 @@ function updateChessStatus() {
 
     status.textContent = "🏆 CHECKMATE! " + winner + " WINS!";
     status.classList.add("chess-checkmate");
+    playSFX("win");
     return;
   }
 
   if (chessGame.in_stalemate()) {
     status.textContent = "🤝 STALEMATE! Draw.";
     status.classList.add("chess-draw");
+    playSFX("success");
     return;
   }
 
@@ -5351,6 +5560,7 @@ function makeXoxMove(index) {
   if (xoxBoard[index] !== "" || xoxGameOver) return;
 
   xoxBoard[index] = xoxTurn;
+  playSFX("move");
 
   const cells = document.querySelectorAll(".xox-cell");
   cells[index].textContent = xoxTurn;
@@ -5360,6 +5570,7 @@ function makeXoxMove(index) {
       "🏆 Player " + xoxTurn + " Wins!";
 
     xoxGameOver = true;
+    playSFX("win");
     return;
   }
 
@@ -5368,6 +5579,7 @@ function makeXoxMove(index) {
       "🤝 It's a Draw!";
 
     xoxGameOver = true;
+    playSFX("success");
     return;
   }
 
@@ -5949,6 +6161,7 @@ function revealMineCell(r, c) {
   }
 
   revealMineArea(r, c);
+  playSFX("move");
   renderMinesweeper();
   checkMinesweeperWin();
 }
@@ -6004,6 +6217,7 @@ function endMinesweeper(won) {
   clearInterval(mineTimerInterval);
 
   if (!won) {
+    playSFX("lose");
     mineBoard.forEach(row => {
       row.forEach(cell => {
         if (cell.mine) cell.revealed = true;
@@ -6013,6 +6227,7 @@ function endMinesweeper(won) {
     document.getElementById("minesweeperStatus").textContent =
       "💥 Boom! Game Over!";
   } else {
+    playSFX("win");
     document.getElementById("minesweeperStatus").textContent =
       "🏆 You Win! Time: " + mineSeconds + "s";
   }
@@ -6468,7 +6683,7 @@ function buyGHXCar(carId) {
   renderGHXGarage();
   renderGHXCarShop();
 
-  showTradeMessage("Successfully purchased " + car.name + "!");
+  showTradeMessage("Successfully purchased " + car.name + "!", "buy");
 }
 
 function saveGHXGarage() {
@@ -6552,6 +6767,7 @@ function showGHXResults() {
     "Reward: +" + reward.toFixed(2) + " GHX";
 
   document.getElementById("ghxResult").style.display = "block";
+  playSFX(reward > 0 ? "reward" : "lose");
 
   if (reward > 0) {
     cryptoOwned += reward;
