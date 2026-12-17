@@ -2841,9 +2841,14 @@ function showSection(section) {
   document.getElementById(section).scrollIntoView({
     behavior: "smooth"
   });
+
+  if (section === "cryptoSimulator") {
+    requestAnimationFrame(() => {
+      drawCryptoChart();
+    });
+  }
 }
-
-
+  
 // CALENDAR & SCHEDULE
 
 function localDateKey(date) {
