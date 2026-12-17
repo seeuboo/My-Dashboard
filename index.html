@@ -2184,6 +2184,15 @@ html.dark .backup-option {
   <div class="card">
     <h3>🏁 Time Trial</h3>
 
+<!-- RACE RESULTS -->
+<div id="ghxResult" class="card" style="display:none; text-align:center;">
+  <h3>🏁 RACE FINISHED!</h3>
+  <h2 id="ghxFinalTime">00:00.00</h2>
+  <h2 id="ghxMedal">🥇 GOLD</h2>
+  <p id="ghxReward">Reward: +0.10 GHX</p>
+  <button onclick="startGHXRacing()">🔄 Race Again</button>
+</div>
+
     <!-- GAME HUD -->
     <div class="ghx-hud">
       <div>
@@ -2208,15 +2217,6 @@ html.dark .backup-option {
     <div id="ghxGameArea">
       <canvas id="ghxCanvas" width="900" height="500"></canvas>
     </div>
-
-    <!-- RACE RESULTS -->
-<div id="ghxResult" class="card" style="display:none; text-align:center;">
-  <h3>🏁 RACE FINISHED!</h3>
-  <h2 id="ghxFinalTime">00:00.00</h2>
-  <h2 id="ghxMedal">🥇 GOLD</h2>
-  <p id="ghxReward">Reward: +0.10 GHX</p>
-  <button onclick="startGHXRacing()">🔄 Race Again</button>
-</div>
 
     <!-- CONTROLS -->
     <div class="ghx-controls">
