@@ -2668,11 +2668,11 @@ function initializeSfxSettings() {
   });
   document.getElementById("sfxTestButton").addEventListener("click", () => playSFX("success"));
 
-  // General UI clicks. Game boards and racing controls are excluded to avoid noisy repeats.
+  // Global button SFX: also covers buttons created later by render functions.
+  // Specific game actions keep their own sound; the short debounce prevents double playback.
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
-    if (!button || button.disabled || button.id === "sfxTestButton") return;
-    if (button.closest("#ghx-controls, .ghx-controls, #chessBoard, #xoxBoard, #minesweeperBoard")) return;
+    if (!button || button.disabled) return;
     if (Date.now() - sfxLastPlayedAt < 90) return;
     playSFX("click");
   });
