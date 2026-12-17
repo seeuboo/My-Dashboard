@@ -4479,6 +4479,21 @@ supabaseClient
       previousPrice = cryptoPrice;
       cryptoPrice = newPrice;
 
+      const percentage = previousPrice > 0
+        ? ((cryptoPrice - previousPrice) / previousPrice) * 100
+        : 0;
+
+      const changeElement = document.getElementById("cryptoChange");
+
+      if (changeElement) {
+        changeElement.textContent =
+          (percentage >= 0 ? "+" : "") +
+          percentage.toFixed(2) + "%";
+
+        changeElement.style.color =
+          percentage >= 0 ? "#16a34a" : "#dc2626";
+      }
+
       if (Array.isArray(data.history)) {
         cryptoPriceHistory = data.history.map(Number);
       }
