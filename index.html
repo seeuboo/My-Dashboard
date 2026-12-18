@@ -3481,8 +3481,20 @@ function renderDayRating() {
 document.getElementById("dayRatingStars").addEventListener("click", event => {
   const button = event.target.closest("button[data-rating]");
   if (!button) return;
+
   selectedDayRating = Number(button.dataset.rating);
-  renderDayRating();
+
+  document.querySelectorAll("#dayRatingStars button").forEach(star => {
+    const rating = Number(star.dataset.rating);
+    star.classList.toggle("active", rating <= selectedDayRating);
+    star.setAttribute(
+      "aria-pressed",
+      rating === selectedDayRating ? "true" : "false"
+    );
+  });
+
+  document.getElementById("dayRatingLabel").textContent =
+    selectedDayRating + "/5";
 });
 
 function saveEvents() {
