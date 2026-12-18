@@ -379,6 +379,114 @@ footer {
 }
 
 
+
+/* MINI CALCULATOR */
+.mini-calculator-card { margin-bottom: 20px; }
+.mini-calc-display {
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 13px 15px;
+  margin: 12px 0;
+}
+.mini-calc-display input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 3px 0 8px;
+  margin: 0;
+  font-size: 19px;
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.mini-calc-result {
+  min-height: 29px;
+  text-align: right;
+  font-size: 25px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.mini-calc-toolbar, .mini-calc-advanced-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 9px 0;
+}
+.mini-calc-toolbar button, .mini-calc-advanced-row button,
+.mini-calc-keypad button {
+  border: 1px solid #e1e4e9;
+  background: #f8fafc;
+  color: inherit;
+  border-radius: 9px;
+  min-height: 42px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.mini-calc-toolbar button { padding: 8px 12px; }
+.mini-calc-keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mini-calc-keypad button { font-size: 16px; }
+.mini-calc-keypad button.operator,
+.mini-calc-advanced-row button { color: #3867e8; }
+.mini-calc-keypad button.equals {
+  background: #3867e8;
+  color: white;
+  border-color: #3867e8;
+}
+.mini-calc-keypad button.clear {
+  color: #dc2626;
+  background: #fef2f2;
+}
+.mini-calc-advanced { display: none; }
+.mini-calc-advanced.visible { display: block; }
+.mini-calc-variables {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.mini-calc-variables label { font-size: 12px; color: #858b98; }
+.mini-calc-variables input {
+  margin: 5px 0 0;
+  padding: 9px;
+  min-width: 0;
+}
+.mini-calc-status {
+  min-height: 18px;
+  margin-top: 9px;
+  font-size: 12px;
+  color: #858b98;
+}
+html.dark .mini-calc-display { background: #111827; border-color: #374151; }
+html.dark .mini-calc-toolbar button,
+html.dark .mini-calc-advanced-row button,
+html.dark .mini-calc-keypad button {
+  background: #111827;
+  border-color: #374151;
+  color: #e5e7eb;
+}
+html.dark .mini-calc-keypad button.equals {
+  background: #3867e8;
+  border-color: #3867e8;
+  color: white;
+}
+html.dark .mini-calc-keypad button.clear {
+  background: #3b1d24;
+  color: #fca5a5;
+}
+@media (max-width: 420px) {
+  .mini-calc-keypad { gap: 6px; }
+  .mini-calc-keypad button { min-height: 40px; }
+  .mini-calc-variables { gap: 5px; }
+}
+
 /* SPIN WHEEL */
 
 .wheel-container {
@@ -2210,6 +2318,87 @@ html.dark #mineDifficulty {
 </section>
 
 
+<!-- MINI CALCULATOR -->
+<section id="miniCalculator">
+  <h3 class="section-title">🧮 Mini Calculator</h3>
+  <div class="card mini-calculator-card">
+    <p>Compact calculator with standard operators and optional variables.</p>
+
+    <div class="mini-calc-display">
+      <input
+        id="miniCalcExpression"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Calculator expression"
+        placeholder="Enter expression..."
+      >
+      <div class="mini-calc-result" id="miniCalcResult" aria-live="polite">0</div>
+    </div>
+
+    <div class="mini-calc-toolbar">
+      <button type="button" id="miniCalcAdvancedToggle">Advanced ▾</button>
+      <button type="button" id="miniCalcAns">ANS</button>
+      <button type="button" id="miniCalcCopy">Copy Result</button>
+    </div>
+
+    <div class="mini-calc-advanced" id="miniCalcAdvanced">
+      <div class="mini-calc-advanced-row">
+        <button type="button" data-calc-insert="x">x</button>
+        <button type="button" data-calc-insert="y">y</button>
+        <button type="button" data-calc-insert="z">z</button>
+        <button type="button" data-calc-insert="pi">π</button>
+        <button type="button" data-calc-insert="sqrt(">√</button>
+        <button type="button" data-calc-insert="^2">x²</button>
+        <button type="button" data-calc-insert="!">!</button>
+      </div>
+      <div class="mini-calc-variables">
+        <label>x<input id="miniCalcX" type="number" step="any" placeholder="Value"></label>
+        <label>y<input id="miniCalcY" type="number" step="any" placeholder="Value"></label>
+        <label>z<input id="miniCalcZ" type="number" step="any" placeholder="Value"></label>
+      </div>
+    </div>
+
+    <div class="mini-calc-keypad" id="miniCalcKeypad">
+      <button type="button" class="clear" data-calc-action="clear">C</button>
+      <button type="button" data-calc-insert="(">(</button>
+      <button type="button" data-calc-insert=")">)</button>
+      <button type="button" data-calc-action="backspace">⌫</button>
+
+      <button type="button" data-calc-insert="7">7</button>
+      <button type="button" data-calc-insert="8">8</button>
+      <button type="button" data-calc-insert="9">9</button>
+      <button type="button" class="operator" data-calc-insert="/">÷</button>
+
+      <button type="button" data-calc-insert="4">4</button>
+      <button type="button" data-calc-insert="5">5</button>
+      <button type="button" data-calc-insert="6">6</button>
+      <button type="button" class="operator" data-calc-insert="*">×</button>
+
+      <button type="button" data-calc-insert="1">1</button>
+      <button type="button" data-calc-insert="2">2</button>
+      <button type="button" data-calc-insert="3">3</button>
+      <button type="button" class="operator" data-calc-insert="-">−</button>
+
+      <button type="button" data-calc-insert="0">0</button>
+      <button type="button" data-calc-insert=".">.</button>
+      <button type="button" class="operator" data-calc-insert="%">%</button>
+      <button type="button" class="operator" data-calc-insert="+">+</button>
+
+      <button type="button" class="operator" data-calc-insert="^">xʸ</button>
+      <button type="button" data-calc-action="sign">±</button>
+      <button type="button" data-calc-insert="!">!</button>
+      <button type="button" class="equals" data-calc-action="calculate">=</button>
+    </div>
+
+    <p class="mini-calc-status" id="miniCalcStatus">
+      % means modulo (remainder). Use Advanced for x, y, z and scientific functions.
+    </p>
+  </div>
+</section>
+
+
 <!-- SPIN WHEEL -->
 
 <section id="wheel">
@@ -3376,6 +3565,290 @@ document.getElementById("journalDate").value =
   localDateKey(new Date());
 
 renderJournals();
+
+// MINI CALCULATOR
+let miniCalcAnswer = 0;
+
+function miniCalcTokenize(expression) {
+  const input = expression.replace(/π/g, "pi").replace(/×/g, "*").replace(/÷/g, "/");
+  const tokens = [];
+  const pattern = /\s*([0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+|[+\-*/%^!()])\s*/gy;
+  let position = 0;
+
+  while (position < input.length) {
+    pattern.lastIndex = position;
+    const match = pattern.exec(input);
+    if (!match || match[0].length === 0) {
+      throw new Error("Invalid character or expression.");
+    }
+    tokens.push(match[1]);
+    position = pattern.lastIndex;
+  }
+
+  // Allow implicit multiplication, such as 2x, 3pi, and 2(x + 1).
+  const expanded = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const current = tokens[i];
+    const previous = expanded[expanded.length - 1];
+    const previousCanMultiply = previous &&
+      (/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(previous) ||
+       /^[a-zA-Z_]+$/.test(previous) || previous === ")" || previous === "!");
+    const isFunctionCall = /^[a-zA-Z_]+$/.test(previous || "") && current === "(" && previous.toLowerCase() === "sqrt";
+    const currentCanMultiply = /^[a-zA-Z_]+$/.test(current) || current === "(";
+    if (previousCanMultiply && currentCanMultiply && !isFunctionCall) expanded.push("*");
+    expanded.push(current);
+  }
+  return expanded;
+}
+
+function miniCalcEvaluate(expression) {
+  const tokens = miniCalcTokenize(expression);
+  let index = 0;
+
+  const variables = {};
+  ["x", "y", "z"].forEach(name => {
+    const field = document.getElementById("miniCalc" + name.toUpperCase());
+    if (field && field.value.trim() !== "") {
+      const value = Number(field.value);
+      if (!Number.isFinite(value)) throw new Error("Variable " + name + " is invalid.");
+      variables[name] = value;
+    }
+  });
+
+  function peek() { return tokens[index]; }
+  function take() { return tokens[index++]; }
+
+  function parseExpression() {
+    let value = parseTerm();
+    while (peek() === "+" || peek() === "-") {
+      const operator = take();
+      const right = parseTerm();
+      value = operator === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+
+  function parseTerm() {
+    let value = parseUnary();
+    while (peek() === "*" || peek() === "/" || peek() === "%") {
+      const operator = take();
+      const right = parseUnary();
+      if ((operator === "/" || operator === "%") && right === 0) {
+        throw new Error("Cannot divide by zero.");
+      }
+      if (operator === "*") value *= right;
+      if (operator === "/") value /= right;
+      if (operator === "%") value %= right;
+    }
+    return value;
+  }
+
+  function parseUnary() {
+    if (peek() === "+") {
+      take();
+      return parseUnary();
+    }
+    if (peek() === "-") {
+      take();
+      return -parseUnary();
+    }
+    return parsePower();
+  }
+
+  function parsePower() {
+    const base = parsePostfix();
+    if (peek() === "^") {
+      take();
+      return Math.pow(base, parseUnary());
+    }
+    return base;
+  }
+
+  function parsePostfix() {
+    let value = parsePrimary();
+    while (peek() === "!") {
+      take();
+      if (!Number.isInteger(value) || value < 0 || value > 170) {
+        throw new Error("Factorial requires an integer from 0 to 170.");
+      }
+      let result = 1;
+      for (let n = 2; n <= value; n++) result *= n;
+      value = result;
+    }
+    return value;
+  }
+
+  function parsePrimary() {
+    const token = take();
+    if (token === undefined) throw new Error("Incomplete expression.");
+
+    if (token === "(") {
+      const value = parseExpression();
+      if (take() !== ")") throw new Error("Missing closing parenthesis.");
+      return value;
+    }
+
+    if (/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) {
+      return Number(token);
+    }
+
+    if (/^[a-zA-Z_]+$/.test(token)) {
+      const name = token.toLowerCase();
+      if (name === "pi") return Math.PI;
+      if (name === "e") return Math.E;
+      if (name === "sqrt") {
+        if (take() !== "(") throw new Error("Use sqrt(number).");
+        const value = parseExpression();
+        if (take() !== ")") throw new Error("Missing closing parenthesis.");
+        if (value < 0) throw new Error("Square root of a negative number is not real.");
+        return Math.sqrt(value);
+      }
+      if (["x", "y", "z"].includes(name)) {
+        if (!(name in variables)) throw new Error("Enter a value for " + name + " first.");
+        return variables[name];
+      }
+      throw new Error("Unknown variable or function: " + name);
+    }
+
+    throw new Error("Unexpected token: " + token);
+  }
+
+  if (!tokens.length) throw new Error("Enter an expression.");
+  const result = parseExpression();
+  if (index < tokens.length) throw new Error("Check the expression near " + tokens[index] + ".");
+  if (!Number.isFinite(result)) throw new Error("Result is outside the supported range.");
+  return result;
+}
+
+function miniCalcFormat(value) {
+  if (Object.is(value, -0)) value = 0;
+  return Number(value.toPrecision(12)).toString();
+}
+
+function miniCalcSetStatus(message, isError = false) {
+  const status = document.getElementById("miniCalcStatus");
+  if (!status) return;
+  status.textContent = message;
+  status.style.color = isError ? "#dc2626" : "";
+}
+
+function miniCalcCalculate() {
+  const expression = document.getElementById("miniCalcExpression").value.trim();
+  const resultElement = document.getElementById("miniCalcResult");
+  try {
+    const result = miniCalcEvaluate(expression);
+    miniCalcAnswer = result;
+    resultElement.textContent = miniCalcFormat(result);
+    miniCalcSetStatus("Calculated successfully.");
+    return result;
+  } catch (error) {
+    resultElement.textContent = "Error";
+    miniCalcSetStatus(error.message || "Invalid expression.", true);
+    return null;
+  }
+}
+
+function miniCalcInsert(value) {
+  const input = document.getElementById("miniCalcExpression");
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  input.value = input.value.slice(0, start) + value + input.value.slice(end);
+  const cursor = start + value.length;
+  input.focus();
+  input.setSelectionRange(cursor, cursor);
+}
+
+function miniCalcClear() {
+  document.getElementById("miniCalcExpression").value = "";
+  document.getElementById("miniCalcResult").textContent = "0";
+  miniCalcSetStatus("Cleared.");
+  document.getElementById("miniCalcExpression").focus();
+}
+
+function miniCalcBackspace() {
+  const input = document.getElementById("miniCalcExpression");
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  if (start !== end) {
+    input.value = input.value.slice(0, start) + input.value.slice(end);
+    input.setSelectionRange(start, start);
+  } else if (start > 0) {
+    input.value = input.value.slice(0, start - 1) + input.value.slice(end);
+    input.setSelectionRange(start - 1, start - 1);
+  }
+  input.focus();
+}
+
+function miniCalcChangeSign() {
+  const input = document.getElementById("miniCalcExpression");
+  const value = input.value.trim();
+  if (!value) {
+    miniCalcInsert("-");
+    return;
+  }
+  input.value = "-(" + value + ")";
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
+async function miniCalcCopy() {
+  const result = document.getElementById("miniCalcResult").textContent;
+  if (!result || result === "Error") {
+    miniCalcSetStatus("Calculate a valid result before copying.", true);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(result);
+    miniCalcSetStatus("Result copied.");
+  } catch {
+    miniCalcSetStatus("Clipboard access is unavailable in this browser.", true);
+  }
+}
+
+function initializeMiniCalculator() {
+  const keypad = document.getElementById("miniCalcKeypad");
+  if (!keypad) return;
+
+  keypad.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const action = button.dataset.calcAction;
+    if (action === "clear") miniCalcClear();
+    else if (action === "backspace") miniCalcBackspace();
+    else if (action === "sign") miniCalcChangeSign();
+    else if (action === "calculate") miniCalcCalculate();
+    else if (button.dataset.calcInsert !== undefined) miniCalcInsert(button.dataset.calcInsert);
+  });
+
+  document.querySelectorAll("[data-calc-insert]").forEach(button => {
+    if (keypad.contains(button)) return;
+    button.addEventListener("click", () => miniCalcInsert(button.dataset.calcInsert));
+  });
+
+  document.getElementById("miniCalcAdvancedToggle").addEventListener("click", () => {
+    const panel = document.getElementById("miniCalcAdvanced");
+    const isVisible = panel.classList.toggle("visible");
+    document.getElementById("miniCalcAdvancedToggle").textContent =
+      isVisible ? "Advanced ▴" : "Advanced ▾";
+  });
+
+  document.getElementById("miniCalcAns").addEventListener("click", () => {
+    miniCalcInsert(miniCalcFormat(miniCalcAnswer));
+  });
+  document.getElementById("miniCalcCopy").addEventListener("click", miniCalcCopy);
+
+  document.getElementById("miniCalcExpression").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      miniCalcCalculate();
+    } else if (event.key === "Escape") {
+      miniCalcClear();
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initializeMiniCalculator);
+
 
 // NAVIGATION
 
