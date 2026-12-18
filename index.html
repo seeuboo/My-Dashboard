@@ -3886,8 +3886,31 @@ function miniCalcSolveEquation(equation) {
 }
 
 function miniCalcSolve() {
-  const equation = document.getElementById("miniCalcExpression").value.trim();
+  const input = document.getElementById("miniCalcExpression");
+  let equation = input.value.trim();
   const resultElement = document.getElementById("miniCalcResult");
+
+  // If the user entered only an expression (for example, 2x + 5),
+  // ask for the value on the right side before solving.
+  if (equation && !equation.includes("=")) {
+    const rightSide = prompt(
+      "What should this expression equal?"
+    );
+
+    if (rightSide === null) {
+      miniCalcSetStatus("Solve cancelled.");
+      return;
+    }
+
+    if (!rightSide.trim()) {
+      miniCalcSetStatus("Enter a value for the right side.", true);
+      return;
+    }
+
+    equation = equation + " = " + rightSide.trim();
+    input.value = equation;
+  }
+
   try {
     const result = miniCalcSolveEquation(equation);
     if (result.type === "infinite") {
