@@ -1365,22 +1365,54 @@ html.dark .backup-option {
 
 #minesweeperBoard {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  gap: 4px;
-  width: min(100%, 360px);
+  grid-template-columns: repeat(var(--mine-cols, 9), minmax(0, 1fr));
+  gap: 3px;
+  width: min(100%, 600px);
   margin: 20px auto;
 }
 
 .mine-cell {
+  min-width: 0;
   aspect-ratio: 1;
   border: 1px solid #9ca3af;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #d1d5db;
   color: #1f2937;
   font-weight: bold;
-  font-size: 16px;
+  font-size: clamp(8px, 2.5vw, 16px);
   cursor: pointer;
   padding: 0;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.mine-difficulty-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+#mineDifficulty {
+  padding: 10px 12px;
+  border: 1px solid #e1e4e9;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+
+#mineDifficultyInfo {
+  color: #858b98;
+  font-size: 13px;
+  margin: 8px 0 12px;
+}
+
+html.dark #mineDifficulty {
+  background: #111827;
+  color: white;
+  border-color: #374151;
 }
 
 .mine-cell:hover {
@@ -2388,6 +2420,16 @@ html.dark .backup-option {
   <h3 class="section-title">💣 Minesweeper</h3>
 
   <div class="card">
+    <div class="mine-difficulty-row">
+      <label for="mineDifficulty"><strong>Difficulty:</strong></label>
+      <select id="mineDifficulty" onchange="changeMineDifficulty()">
+        <option value="beginner">🟢 Beginner · 9×9</option>
+        <option value="intermediate">🟡 Intermediate · 16×16</option>
+        <option value="expert">🔴 Expert · 30×16</option>
+      </select>
+    </div>
+    <p id="mineDifficultyInfo">9×9 board · 10 mines</p>
+
     <div id="minesweeperInfo">
       <span>💣 Mines: <b id="mineCount">10</b></span>
       <span>⏱️ Time: <b id="mineTimer">0</b>s</span>
@@ -6222,9 +6264,16 @@ renderTodaySchedule();
 
   
 // MINESWEEPER GAME
-const mineRows = 9;
-const mineCols = 9;
-const totalMines = 10;
+const mineDifficulties = {
+  beginner: { rows: 9, cols: 9, mines: 10, label: "Beginner" },
+  intermediate: { rows: 16, cols: 16, mines: 40, label: "Intermediate" },
+  expert: { rows: 16, cols: 30, mines: 99, label: "Expert" }
+};
+
+let mineDifficulty = "beginner";
+let mineRows = mineDifficulties[mineDifficulty].rows;
+let mineCols = mineDifficulties[mineDifficulty].cols;
+let totalMines = mineDifficulties[mineDifficulty].mines;
 
 let mineBoard = [];
 let mineGameOver = false;
@@ -6233,8 +6282,23 @@ let mineSeconds = 0;
 let mineTimerInterval = null;
 let mineFlags = 0;
 let mineRevealed = 0;
-
 let mineFlagMode = false;
+
+function changeMineDifficulty() {
+  const selector = document.getElementById("mineDifficulty");
+  if (!selector) return;
+
+  mineDifficulty = selector.value;
+  const settings = mineDifficulties[mineDifficulty];
+  mineRows = settings.rows;
+  mineCols = settings.cols;
+  totalMines = settings.mines;
+
+  document.getElementById("mineDifficultyInfo").textContent =
+    `${mineCols}×${mineRows} board · ${totalMines} mines`;
+
+  startMinesweeper();
+}
 
 function toggleMineMode() {
   mineFlagMode = !mineFlagMode;
@@ -6252,16 +6316,17 @@ function startMinesweeper() {
   mineSeconds = 0;
   mineFlags = 0;
   mineRevealed = 0;
-
   mineFlagMode = false;
 
-document.getElementById("mineModeButton").textContent =
-  "🚩 Flag Mode: OFF";
-
+  document.getElementById("mineModeButton").textContent =
+    "🚩 Flag Mode: OFF";
   document.getElementById("mineTimer").textContent = "0";
   document.getElementById("mineCount").textContent = totalMines;
   document.getElementById("minesweeperStatus").textContent =
     "Find all safe tiles!";
+
+  const boardElement = document.getElementById("minesweeperBoard");
+  boardElement.style.setProperty("--mine-cols", mineCols);
 
   for (let r = 0; r < mineRows; r++) {
     mineBoard[r] = [];
@@ -6364,9 +6429,9 @@ function revealMineCell(r, c) {
   if (mineGameOver) return;
 
   if (mineFlagMode) {
-  toggleMineFlag(r, c);
-  return;
-}
+    toggleMineFlag(r, c);
+    return;
+  }
 
   const cell = mineBoard[r][c];
 
@@ -6378,8 +6443,7 @@ function revealMineCell(r, c) {
 
     mineTimerInterval = setInterval(() => {
       mineSeconds++;
-      document.getElementById("mineTimer").textContent =
-        mineSeconds;
+      document.getElementById("mineTimer").textContent = mineSeconds;
     }, 1000);
   }
 
@@ -6463,6 +6527,7 @@ function endMinesweeper(won) {
 
   renderMinesweeper();
 }
+
 
 // GHX RACING - TRACK & CAR
 let ghxCarX = 450;
