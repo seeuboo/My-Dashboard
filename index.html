@@ -2339,6 +2339,7 @@ html.dark #mineDifficulty {
 
     <div class="mini-calc-toolbar">
       <button type="button" id="miniCalcAdvancedToggle">Advanced ▾</button>
+      <button type="button" id="miniCalcSolve">SOLVE</button>
       <button type="button" id="miniCalcAns">ANS</button>
       <button type="button" id="miniCalcCopy">Copy Result</button>
     </div>
@@ -2393,7 +2394,7 @@ html.dark #mineDifficulty {
     </div>
 
     <p class="mini-calc-status" id="miniCalcStatus">
-      % means modulo (remainder). Use Advanced for x, y, z and scientific functions.
+      % means modulo (remainder). Use SOLVE for linear equations, such as 2x + 5 = 1.7.
     </p>
   </div>
 </section>
@@ -3720,6 +3721,192 @@ function miniCalcEvaluate(expression) {
   return result;
 }
 
+function miniCalcSolveEquation(equation) {
+  const parts = equation.split("=");
+  if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+    throw new Error("Enter one equation with exactly one = sign.");
+  }
+
+  const leftTokens = miniCalcTokenize(parts[0]);
+  const rightTokens = miniCalcTokenize(parts[1]);
+  const allTokens = leftTokens.concat(rightTokens);
+  const variableNames = [...new Set(allTokens
+    .filter(token => /^[xyz]$/i.test(token))
+    .map(token => token.toLowerCase()))];
+
+  if (variableNames.length === 0) {
+    throw new Error("No variable found. Use x, y, or z in the equation.");
+  }
+  if (variableNames.length > 1) {
+    throw new Error("Use only one variable at a time.");
+  }
+
+  const variable = variableNames[0];
+  const constant = value => ({ a: 0, b: value });
+  const variableTerm = () => ({ a: 1, b: 0 });
+  const add = (left, right) => ({ a: left.a + right.a, b: left.b + right.b });
+  const subtract = (left, right) => ({ a: left.a - right.a, b: left.b - right.b });
+  const scale = (term, factor) => ({ a: term.a * factor, b: term.b * factor });
+  const isConstant = term => Math.abs(term.a) < 1e-12;
+
+  function parseSide(tokens) {
+    let index = 0;
+    const peek = () => tokens[index];
+    const take = () => tokens[index++];
+
+    function parseExpression() {
+      let value = parseTerm();
+      while (peek() === "+" || peek() === "-") {
+        const operator = take();
+        const right = parseTerm();
+        value = operator === "+" ? add(value, right) : subtract(value, right);
+      }
+      return value;
+    }
+
+    function parseTerm() {
+      let value = parseUnary();
+      while (peek() === "*" || peek() === "/" || peek() === "%") {
+        const operator = take();
+        const right = parseUnary();
+
+        if (operator === "*") {
+          if (!isConstant(value) && !isConstant(right)) {
+            throw new Error("This solver supports linear equations only, not x multiplied by x.");
+          }
+          value = isConstant(value) ? scale(right, value.b) : scale(value, right.b);
+        } else {
+          if (!isConstant(right)) {
+            throw new Error("Cannot divide by a variable in this version.");
+          }
+          if (right.b === 0) throw new Error("Cannot divide by zero.");
+          if (operator === "/") value = scale(value, 1 / right.b);
+          else {
+            if (!isConstant(value)) throw new Error("Modulo with a variable is not supported.");
+            value = constant(value.b % right.b);
+          }
+        }
+      }
+      return value;
+    }
+
+    function parseUnary() {
+      if (peek() === "+") {
+        take();
+        return parseUnary();
+      }
+      if (peek() === "-") {
+        take();
+        return scale(parseUnary(), -1);
+      }
+      return parsePower();
+    }
+
+    function parsePower() {
+      const base = parsePostfix();
+      if (peek() === "^") {
+        take();
+        const exponent = parseUnary();
+        if (!isConstant(exponent)) throw new Error("A variable exponent is not supported.");
+        if (exponent.b === 1) return base;
+        if (exponent.b === 0) return constant(1);
+        if (!isConstant(base)) throw new Error("This solver supports linear equations only.");
+        return constant(Math.pow(base.b, exponent.b));
+      }
+      return base;
+    }
+
+    function parsePostfix() {
+      let value = parsePrimary();
+      while (peek() === "!") {
+        take();
+        if (!isConstant(value) || !Number.isInteger(value.b) || value.b < 0 || value.b > 170) {
+          throw new Error("Factorial in an equation must be a constant integer from 0 to 170.");
+        }
+        let result = 1;
+        for (let n = 2; n <= value.b; n++) result *= n;
+        value = constant(result);
+      }
+      return value;
+    }
+
+    function parsePrimary() {
+      const token = take();
+      if (token === undefined) throw new Error("Incomplete equation.");
+
+      if (token === "(") {
+        const value = parseExpression();
+        if (take() !== ")") throw new Error("Missing closing parenthesis.");
+        return value;
+      }
+      if (/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) {
+        return constant(Number(token));
+      }
+      if (/^[a-zA-Z_]+$/.test(token)) {
+        const name = token.toLowerCase();
+        if (name === "pi") return constant(Math.PI);
+        if (name === "e") return constant(Math.E);
+        if (name === "sqrt") {
+          if (take() !== "(") throw new Error("Use sqrt(number).");
+          const inside = parseExpression();
+          if (take() !== ")") throw new Error("Missing closing parenthesis.");
+          if (!isConstant(inside)) throw new Error("Square root of a variable expression is not linear.");
+          if (inside.b < 0) throw new Error("Square root of a negative number is not real.");
+          return constant(Math.sqrt(inside.b));
+        }
+        if (["x", "y", "z"].includes(name)) {
+          if (name !== variable) throw new Error("Use only the variable " + variable + ".");
+          return variableTerm();
+        }
+        throw new Error("Unknown variable or function: " + name);
+      }
+      throw new Error("Unexpected token: " + token);
+    }
+
+    if (!tokens.length) throw new Error("One side of the equation is empty.");
+    const result = parseExpression();
+    if (index < tokens.length) throw new Error("Check the equation near " + tokens[index] + ".");
+    return result;
+  }
+
+  const left = parseSide(leftTokens);
+  const right = parseSide(rightTokens);
+  const combined = subtract(left, right);
+
+  if (Math.abs(combined.a) < 1e-12) {
+    if (Math.abs(combined.b) < 1e-12) {
+      return { type: "infinite", variable };
+    }
+    return { type: "none", variable };
+  }
+
+  const answer = -combined.b / combined.a;
+  if (!Number.isFinite(answer)) throw new Error("The solution is outside the supported range.");
+  return { type: "solution", variable, value: answer };
+}
+
+function miniCalcSolve() {
+  const equation = document.getElementById("miniCalcExpression").value.trim();
+  const resultElement = document.getElementById("miniCalcResult");
+  try {
+    const result = miniCalcSolveEquation(equation);
+    if (result.type === "infinite") {
+      resultElement.textContent = "All real numbers";
+      miniCalcSetStatus("Infinitely many solutions: both sides are equivalent.");
+    } else if (result.type === "none") {
+      resultElement.textContent = "No solution";
+      miniCalcSetStatus("No solution: the equation is contradictory.", true);
+    } else {
+      miniCalcAnswer = result.value;
+      resultElement.textContent = result.variable + " = " + miniCalcFormat(result.value);
+      miniCalcSetStatus("Equation solved successfully.");
+    }
+  } catch (error) {
+    resultElement.textContent = "Error";
+    miniCalcSetStatus(error.message || "Could not solve this equation.", true);
+  }
+}
+
 function miniCalcFormat(value) {
   if (Object.is(value, -0)) value = 0;
   return Number(value.toPrecision(12)).toString();
@@ -3832,6 +4019,8 @@ function initializeMiniCalculator() {
       isVisible ? "Advanced ▴" : "Advanced ▾";
   });
 
+  document.getElementById("miniCalcSolve").addEventListener("click", miniCalcSolve);
+
   document.getElementById("miniCalcAns").addEventListener("click", () => {
     miniCalcInsert(miniCalcFormat(miniCalcAnswer));
   });
@@ -3840,7 +4029,8 @@ function initializeMiniCalculator() {
   document.getElementById("miniCalcExpression").addEventListener("keydown", event => {
     if (event.key === "Enter") {
       event.preventDefault();
-      miniCalcCalculate();
+      if (event.target.value.includes("=")) miniCalcSolve();
+      else miniCalcCalculate();
     } else if (event.key === "Escape") {
       miniCalcClear();
     }
