@@ -288,6 +288,44 @@ footer {
   background: white;
 }
 
+.calendar-rating-mark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.day-rating {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #e9ebef;
+  border-radius: 12px;
+}
+
+.day-rating-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.day-rating-top strong { font-size: 14px; }
+.day-rating-stars { display: flex; gap: 5px; margin-bottom: 10px; }
+.day-rating-stars button {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  cursor: pointer;
+  font-size: 23px;
+  color: #cbd0d8;
+}
+.day-rating-stars button.active { color: #f5b301; }
+.day-rating textarea { min-height: 58px; resize: vertical; margin-bottom: 8px; }
+.day-rating-save { width: 100%; }
+.day-rating-status { margin-top: 7px; font-size: 12px; color: #858b98; }
+
 .agenda-heading {
   margin: 22px 0 12px;
   font-size: 16px;
@@ -616,6 +654,10 @@ html.dark .calendar-day.today {
 html.dark .calendar-day.selected {
   background: #3867e8;
   color: white;
+}
+
+html.dark .day-rating {
+  border-color: #374151;
 }
 
 html.dark footer { color: #6b7280; }
@@ -2057,6 +2099,23 @@ html.dark #mineDifficulty {
       <p class="empty-message">No schedules yet.</p>
     </div>
 
+    <div class="day-rating">
+      <div class="day-rating-top">
+        <strong>⭐ Rate The Day</strong>
+        <small id="dayRatingLabel">Not rated</small>
+      </div>
+      <div class="day-rating-stars" id="dayRatingStars" aria-label="Rate this day">
+        <button type="button" data-rating="1" aria-label="1 star">★</button>
+        <button type="button" data-rating="2" aria-label="2 stars">★</button>
+        <button type="button" data-rating="3" aria-label="3 stars">★</button>
+        <button type="button" data-rating="4" aria-label="4 stars">★</button>
+        <button type="button" data-rating="5" aria-label="5 stars">★</button>
+      </div>
+      <textarea id="dayRatingComment" rows="2" maxlength="300" placeholder="A short note about this day..."></textarea>
+      <button class="action day-rating-save" type="button" onclick="saveDayRating()">Save Rating</button>
+      <p class="day-rating-status" id="dayRatingStatus">Rate your selected date.</p>
+    </div>
+
     <h3 class="agenda-heading">＋ Add Schedule</h3>
 
     <div class="event-form">
@@ -3375,7 +3434,56 @@ let events = JSON.parse(
   localStorage.getItem("myEvents") || "[]"
 );
 
+let dayRatings = JSON.parse(
+  localStorage.getItem("myDayRatings") || "{}"
+);
+let selectedDayRating = 0;
+
 document.getElementById("eventDate").value = selectedDate;
+
+function saveDayRating() {
+  const comment = document.getElementById("dayRatingComment").value.trim();
+  const status = document.getElementById("dayRatingStatus");
+
+  if (!selectedDayRating) {
+    status.textContent = "Choose a star rating first.";
+    return;
+  }
+
+  dayRatings[selectedDate] = {
+    rating: selectedDayRating,
+    comment
+  };
+
+  localStorage.setItem("myDayRatings", JSON.stringify(dayRatings));
+  scheduleCloudSave();
+  status.textContent = "Saved for " + formatDate(selectedDate) + ".";
+  renderCalendar();
+}
+
+function renderDayRating() {
+  const saved = dayRatings[selectedDate] || null;
+  selectedDayRating = saved ? Number(saved.rating) : 0;
+
+  document.getElementById("dayRatingComment").value = saved?.comment || "";
+  document.getElementById("dayRatingLabel").textContent =
+    saved ? `${saved.rating}/5` : "Not rated";
+  document.getElementById("dayRatingStatus").textContent =
+    saved ? "You can update this rating anytime." : "Rate your selected date.";
+
+  document.querySelectorAll("#dayRatingStars button").forEach(button => {
+    const rating = Number(button.dataset.rating);
+    button.classList.toggle("active", rating <= selectedDayRating);
+    button.setAttribute("aria-pressed", rating === selectedDayRating ? "true" : "false");
+  });
+}
+
+document.getElementById("dayRatingStars").addEventListener("click", event => {
+  const button = event.target.closest("button[data-rating]");
+  if (!button) return;
+  selectedDayRating = Number(button.dataset.rating);
+  renderDayRating();
+});
 
 function saveEvents() {
   localStorage.setItem("myEvents", JSON.stringify(events));
@@ -3479,6 +3587,13 @@ function renderCalendar() {
       button.appendChild(dot);
     }
 
+    if (dayRatings[key]) {
+      const mark = document.createElement("span");
+      mark.className = "calendar-rating-mark";
+      mark.textContent = "⭐";
+      button.appendChild(mark);
+    }
+
     button.addEventListener("click", () => {
       if (date.getMonth() !== month) {
         displayedMonth = new Date(
@@ -3574,6 +3689,7 @@ function renderAgenda() {
     });
   }
 
+  renderDayRating();
   refreshAnalytics();
 }
 
@@ -5143,6 +5259,7 @@ const dashboardKeys = [
   "myNotes",
   "myJournals",
   "myEvents",
+  "myDayRatings",
   "wheelOptions",
   "myTransactions",
   "myBookmarks",
