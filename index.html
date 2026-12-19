@@ -6029,7 +6029,8 @@ const dashboardKeys = [
   "myTransactions",
   "myBookmarks",
   "myGrades",
-  "mySchedule"
+  "mySchedule",
+  "ghxGarageSave"
 ];
 
 function getDashboardData() {
@@ -6042,10 +6043,21 @@ function getDashboardData() {
   return data;
 }
 
-function applyDashboardData(data) {
+function applyDashboardData(data, preserveLegacyGarage = false) {
   if (!data) return;
 
   dashboardKeys.forEach(key => {
+    // Keep an existing local garage when an older cloud backup
+    // does not contain the Garage field yet.
+    if (
+      key === "ghxGarageSave" &&
+      preserveLegacyGarage &&
+      (data[key] === null || data[key] === undefined) &&
+      localStorage.getItem(key) !== null
+    ) {
+      return;
+    }
+
     if (data[key] !== null && data[key] !== undefined) {
       localStorage.setItem(key, data[key]);
     } else {
@@ -6089,7 +6101,26 @@ async function loadDashboardFromCloud(user) {
   }
 
   if (data) {
-    applyDashboardData(data.data);
+    const hasLegacyLocalGarage =
+      (data.data?.ghxGarageSave === null ||
+       data.data?.ghxGarageSave === undefined) &&
+      localStorage.getItem("ghxGarageSave") !== null;
+
+    applyDashboardData(data.data, true);
+
+    // Migrate an older local-only garage into this account's cloud data.
+    if (hasLegacyLocalGarage) {
+      const garageSaved = await saveDashboardToCloud();
+
+      if (!garageSaved) {
+        const message = document.getElementById("authMessage");
+        if (message) {
+          message.textContent =
+            "Garage masih tersimpan di perangkat ini, tetapi sinkronisasi cloud gagal.";
+        }
+      }
+    }
+
     console.log("Dashboard loaded from cloud!");
   } else {
     const migrate = confirm(
@@ -7872,6 +7903,9 @@ function saveGHXGarage() {
     "ghxGarageSave",
     JSON.stringify(garageData)
   );
+
+  // Keep Garage ownership and selected car synchronized across devices.
+  scheduleCloudSave();
 }
 
 function loadGHXGarage() {
