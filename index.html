@@ -1378,6 +1378,56 @@ html.dark .checkers-status { background: #374151; color: #f9fafb; }
 html.dark .checkers-status.finished { background: #14532d; color: #dcfce7; }
 @media (max-width: 420px) { #checkersBoard { border-width: 2px; } }
 
+
+/* SEQUENCE MEMORY GAME */
+#memoryGameBoard {
+  display: grid;
+  grid-template-columns: repeat(var(--memory-cols, 2), minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 390px);
+  margin: 18px auto;
+}
+.memory-tile {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  border: 2px solid rgba(0,0,0,.12);
+  border-radius: 15px;
+  cursor: pointer;
+  opacity: .78;
+  transition: transform .12s, opacity .12s, filter .12s, box-shadow .12s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.memory-tile:active { transform: scale(.96); }
+.memory-tile.lit {
+  opacity: 1;
+  filter: brightness(1.35);
+  transform: scale(.96);
+  box-shadow: 0 0 0 4px rgba(255,255,255,.75), 0 0 22px currentColor;
+}
+.memory-tile:disabled { cursor: default; }
+.memory-game-status {
+  text-align: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eef0f4;
+  color: #303642;
+  font-weight: 700;
+  min-height: 44px;
+  margin: 12px 0;
+}
+.memory-game-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 10px;
+  color: #858b98;
+  font-size: 14px;
+}
+.memory-game-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.memory-game-controls .action { flex: 1 1 140px; }
+html.dark .memory-game-status { background: #303744; color: #f3f4f6; }
+
 /* XOX GAME */
 #xoxBoard {
   display: grid;
@@ -1924,6 +1974,9 @@ html.dark #mineDifficulty {
   </button>
   <button onclick="showSection('minesweeper')">
   💣<br>Minesweeper
+  </button>
+  <button onclick="showSection('memoryGame')">
+  🧠<br>Memory Game
   </button>
   <button onclick="showSection('ghxRacing')">
   🏎️<br>GHX Racing
@@ -2779,6 +2832,33 @@ html.dark #mineDifficulty {
 <button class="action" id="mineModeButton" onclick="toggleMineMode()">
   🚩 Flag Mode: OFF
 </button>
+  </div>
+</section>
+
+<!-- SEQUENCE MEMORY GAME -->
+<section id="memoryGame">
+  <h3 class="section-title">🧠 Sequence Memory</h3>
+  <div class="card">
+    <div class="mine-difficulty-row">
+      <label for="memoryDifficulty"><strong>Difficulty:</strong></label>
+      <select id="memoryDifficulty" onchange="changeMemoryDifficulty()">
+        <option value="beginner">🟢 Beginner · 2 buttons</option>
+        <option value="easy">🔵 Easy · 4 buttons</option>
+        <option value="medium">🟡 Medium · 9 buttons</option>
+        <option value="expert">🔴 Expert · 16 buttons</option>
+      </select>
+    </div>
+    <div class="memory-game-meta">
+      <span>⭐ Score: <b id="memoryScore">0</b></span>
+      <span>🏆 Best: <b id="memoryBest">0</b></span>
+      <span>🔢 Sequence: <b id="memoryRound">0</b></span>
+    </div>
+    <div id="memoryGameStatus" class="memory-game-status" aria-live="polite">Press Start to play!</div>
+    <div id="memoryGameBoard" style="--memory-cols:2" role="group" aria-label="Sequence memory buttons"></div>
+    <p class="checkers-help">Watch the buttons light up, then repeat the exact same order. Each correct round adds one more step.</p>
+    <div class="memory-game-controls">
+      <button class="action" id="memoryStartButton" onclick="startMemoryGame()">▶ Start Game</button>
+    </div>
   </div>
 </section>
 
@@ -6063,7 +6143,8 @@ const dashboardKeys = [
   "myBookmarks",
   "myGrades",
   "mySchedule",
-  "ghxGarageSave"
+  "ghxGarageSave",
+  "memoryBestScores"
 ];
 
 function getDashboardData() {
@@ -7003,6 +7084,186 @@ function resetCheckers() {
 }
 
 resetCheckers();
+
+// SEQUENCE MEMORY GAME
+const memoryDifficultyConfig = {
+  beginner: { count: 2, cols: 2 },
+  easy: { count: 4, cols: 2 },
+  medium: { count: 9, cols: 3 },
+  expert: { count: 16, cols: 4 }
+};
+const memoryTileColors = [
+  '#ef4444', '#3b82f6', '#22c55e', '#eab308',
+  '#a855f7', '#f97316', '#06b6d4', '#ec4899',
+  '#84cc16', '#6366f1', '#14b8a6', '#f43f5e',
+  '#8b5cf6', '#0ea5e9', '#d946ef', '#65a30d'
+];
+let memorySequence = [];
+let memoryInputIndex = 0;
+let memoryScore = 0;
+let memoryIsPlaying = false;
+let memoryIsShowing = false;
+let memoryBestScores = {};
+let memoryPlaybackToken = 0;
+
+function loadMemoryBestScores() {
+  try {
+    memoryBestScores = JSON.parse(localStorage.getItem('memoryBestScores') || '{}') || {};
+  } catch (error) {
+    memoryBestScores = {};
+  }
+}
+
+function saveMemoryBestScores() {
+  localStorage.setItem('memoryBestScores', JSON.stringify(memoryBestScores));
+  if (typeof saveDashboardToCloud === 'function') saveDashboardToCloud();
+}
+
+function getMemoryDifficulty() {
+  return document.getElementById('memoryDifficulty').value;
+}
+
+function renderMemoryBoard() {
+  const board = document.getElementById('memoryGameBoard');
+  if (!board) return;
+  const config = memoryDifficultyConfig[getMemoryDifficulty()];
+  board.style.setProperty('--memory-cols', config.cols);
+  board.innerHTML = '';
+  for (let i = 0; i < config.count; i++) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'memory-tile';
+    tile.style.background = memoryTileColors[i];
+    tile.setAttribute('aria-label', `Button ${i + 1}`);
+    tile.dataset.index = String(i);
+    tile.disabled = true;
+    tile.addEventListener('click', () => handleMemoryTile(i));
+    board.appendChild(tile);
+  }
+  updateMemoryStats();
+}
+
+function updateMemoryStats() {
+  const difficulty = getMemoryDifficulty();
+  document.getElementById('memoryScore').textContent = memoryScore;
+  document.getElementById('memoryBest').textContent = memoryBestScores[difficulty] || 0;
+  document.getElementById('memoryRound').textContent = memorySequence.length;
+}
+
+function setMemoryStatus(message) {
+  document.getElementById('memoryGameStatus').textContent = message;
+}
+
+function setMemoryTilesEnabled(enabled) {
+  document.querySelectorAll('#memoryGameBoard .memory-tile').forEach(tile => {
+    tile.disabled = !enabled;
+  });
+}
+
+function lightMemoryTile(index, duration = 380) {
+  return new Promise(resolve => {
+    const tile = document.querySelector(`#memoryGameBoard .memory-tile[data-index="${index}"]`);
+    if (!tile) return resolve();
+    tile.classList.add('lit');
+    setTimeout(() => {
+      tile.classList.remove('lit');
+      setTimeout(resolve, 130);
+    }, duration);
+  });
+}
+
+async function playMemorySequence() {
+  const token = ++memoryPlaybackToken;
+  memoryIsShowing = true;
+  setMemoryTilesEnabled(false);
+  setMemoryStatus('👀 Watch the sequence...');
+  await new Promise(resolve => setTimeout(resolve, 450));
+  for (const index of memorySequence) {
+    if (token !== memoryPlaybackToken || !memoryIsPlaying) return;
+    await lightMemoryTile(index, memorySequence.length > 8 ? 270 : 390);
+  }
+  if (token !== memoryPlaybackToken || !memoryIsPlaying) return;
+  memoryIsShowing = false;
+  memoryInputIndex = 0;
+  setMemoryTilesEnabled(true);
+  setMemoryStatus('🫵 Your turn! Repeat the sequence.');
+}
+
+function startMemoryGame() {
+  memoryPlaybackToken++;
+  memorySequence = [];
+  memoryInputIndex = 0;
+  memoryScore = 0;
+  memoryIsPlaying = true;
+  memoryIsShowing = false;
+  updateMemoryStats();
+  document.getElementById('memoryStartButton').textContent = '↻ Restart Game';
+  nextMemoryRound();
+}
+
+function nextMemoryRound() {
+  const count = memoryDifficultyConfig[getMemoryDifficulty()].count;
+  memorySequence.push(Math.floor(Math.random() * count));
+  updateMemoryStats();
+  playMemorySequence();
+}
+
+function handleMemoryTile(index) {
+  if (!memoryIsPlaying || memoryIsShowing) return;
+  const expected = memorySequence[memoryInputIndex];
+  if (index !== expected) {
+    memoryIsPlaying = false;
+    memoryPlaybackToken++;
+    setMemoryTilesEnabled(false);
+    const difficulty = getMemoryDifficulty();
+    const previousBest = memoryBestScores[difficulty] || 0;
+    if (memoryScore > previousBest) {
+      memoryBestScores[difficulty] = memoryScore;
+      saveMemoryBestScores();
+      setMemoryStatus(`❌ Wrong! New best score: ${memoryScore} 🎉`);
+    } else {
+      setMemoryStatus(`❌ Wrong sequence! Final score: ${memoryScore}. Try again!`);
+    }
+    updateMemoryStats();
+    document.getElementById('memoryStartButton').textContent = '▶ Play Again';
+    playSFX('error');
+    return;
+  }
+
+  const tile = document.querySelector(`#memoryGameBoard .memory-tile[data-index="${index}"]`);
+  if (tile) {
+    tile.classList.add('lit');
+    setTimeout(() => tile.classList.remove('lit'), 160);
+  }
+  playSFX('move');
+  memoryInputIndex++;
+  if (memoryInputIndex === memorySequence.length) {
+    memoryScore++;
+    updateMemoryStats();
+    setMemoryTilesEnabled(false);
+    setMemoryStatus('✅ Correct! Next round...');
+    setTimeout(() => {
+      if (memoryIsPlaying) nextMemoryRound();
+    }, 650);
+  }
+}
+
+function changeMemoryDifficulty() {
+  memoryPlaybackToken++;
+  memoryIsPlaying = false;
+  memoryIsShowing = false;
+  memorySequence = [];
+  memoryInputIndex = 0;
+  memoryScore = 0;
+  renderMemoryBoard();
+  setMemoryTilesEnabled(false);
+  setMemoryStatus('Difficulty changed. Press Start to play!');
+  document.getElementById('memoryStartButton').textContent = '▶ Start Game';
+}
+
+loadMemoryBestScores();
+renderMemoryBoard();
+setMemoryTilesEnabled(false);
 
 // XOX GAME
 let xoxBoard = ["", "", "", "", "", "", "", "", ""];
