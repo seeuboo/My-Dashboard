@@ -1316,6 +1316,68 @@ html.dark .backup-option {
   color: #222;
 }
 
+/* CHECKERS GAME */
+#checkers { margin-top: 16px; }
+#checkersBoard {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  width: min(100%, 480px);
+  aspect-ratio: 1 / 1;
+  margin: 18px auto;
+  border: 3px solid #555;
+  border-radius: 7px;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.checkers-square {
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+.checkers-square.light { background: #f0d9b5; }
+.checkers-square.dark { background: #9b6b48; }
+.checkers-square.selected { background: #f6e65b !important; }
+.checkers-square.legal::after {
+  content: "";
+  width: 25%;
+  height: 25%;
+  border-radius: 50%;
+  background: #65d46e;
+  position: absolute;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.22);
+}
+.checkers-piece {
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 4vw, 25px);
+  font-weight: 800;
+  box-shadow: inset 0 3px 2px rgba(255,255,255,.25), inset 0 -4px 3px rgba(0,0,0,.28), 0 2px 3px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.checkers-piece.red { background: radial-gradient(circle at 35% 28%, #ff8585, #d62828 65%, #8f1010); color: #fff; }
+.checkers-piece.black { background: radial-gradient(circle at 35% 28%, #777, #292929 65%, #080808); color: #fff; }
+.checkers-status { padding: 12px; margin: 12px 0; border-radius: 10px; font-weight: bold; text-align: center; background: #e5e7eb; color: #222; }
+.checkers-status.black-turn { background: #30343b; color: #fff; }
+.checkers-status.finished { background: #d1fae5; color: #065f46; }
+.checkers-meta { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 8px; font-size: 13px; color: #858b98; }
+.checkers-help { text-align: center; font-size: 13px; color: #858b98; line-height: 1.5; margin: 8px 0 14px; }
+.checkers-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.checkers-controls .action { flex: 1 1 130px; }
+html.dark .checkers-status { background: #374151; color: #f9fafb; }
+html.dark .checkers-status.finished { background: #14532d; color: #dcfce7; }
+@media (max-width: 420px) { #checkersBoard { border-width: 2px; } }
+
 /* XOX GAME */
 #xoxBoard {
   display: grid;
@@ -1847,6 +1909,9 @@ html.dark #mineDifficulty {
   </button>
   <button onclick="showSection('chess')">
   ♟️<br>Chess
+  </button>
+  <button onclick="showSection('checkers')">
+  🔴<br>Checkers
   </button>
   <button onclick="showSection('xox')">
   ⭕<br>XOX
@@ -2754,6 +2819,28 @@ html.dark #mineDifficulty {
     No moves yet.
   </div>
 </div>
+  </div>
+</section>
+
+<!-- CHECKERS -->
+<section id="checkers">
+  <h3 class="section-title">🔴 Checkers 1v1</h3>
+  <div class="card">
+    <h3>Red vs Black</h3>
+    <div id="checkersStatus" class="checkers-status">🔴 Red's Turn</div>
+    <div class="checkers-meta">
+      <span>🔴 Red pieces: <b id="checkersRedCount">12</b></span>
+      <span>⚫ Black pieces: <b id="checkersBlackCount">12</b></span>
+      <span>Moves: <b id="checkersMoveCount">0</b></span>
+    </div>
+    <div id="checkersBoard" role="group" aria-label="Checkers board"></div>
+    <p class="checkers-help">Tap one of your pieces, then tap a highlighted square. Captures are mandatory. Reach the opposite end to become a king.</p>
+    <div class="checkers-controls">
+      <button class="action" onclick="undoCheckersMove()">↩ Undo</button>
+      <button class="action" onclick="resetCheckers()">🔄 Restart Game</button>
+    </div>
+  </div>
+</section>
 
 <!-- XOX -->
 <section id="xox">
@@ -6704,6 +6791,218 @@ function updateChessHistory() {
 } 
 
 renderChessBoard();
+
+// CHECKERS ENGINE (American / English rules)
+let checkersBoardState = [];
+let checkersTurn = "red";
+let checkersSelected = null;
+let checkersLegalMoves = [];
+let checkersForcedPiece = null;
+let checkersGameOver = false;
+let checkersMoveCount = 0;
+let checkersUndoStack = [];
+
+function createCheckersStartBoard() {
+  const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 8; col++) {
+      if ((row + col) % 2 === 1) board[row][col] = { color: "black", king: false };
+    }
+  }
+  for (let row = 5; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      if ((row + col) % 2 === 1) board[row][col] = { color: "red", king: false };
+    }
+  }
+  return board;
+}
+
+function checkersCloneState() {
+  return {
+    board: JSON.parse(JSON.stringify(checkersBoardState)),
+    turn: checkersTurn,
+    forcedPiece: checkersForcedPiece ? { ...checkersForcedPiece } : null,
+    moveCount: checkersMoveCount,
+    gameOver: checkersGameOver
+  };
+}
+
+function checkersRestoreState(state) {
+  checkersBoardState = state.board;
+  checkersTurn = state.turn;
+  checkersForcedPiece = state.forcedPiece;
+  checkersMoveCount = state.moveCount;
+  checkersGameOver = state.gameOver;
+  checkersSelected = null;
+  checkersLegalMoves = [];
+  renderCheckersBoard();
+}
+
+function getCheckersMoves(row, col, capturesOnly = false) {
+  const piece = checkersBoardState[row]?.[col];
+  if (!piece) return [];
+  const directions = piece.king
+    ? [-1, 1]
+    : (piece.color === "red" ? [-1] : [1]);
+  const moves = [];
+  for (const dr of directions) {
+    for (const dc of [-1, 1]) {
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+      if (!capturesOnly && nextRow >= 0 && nextRow < 8 && nextCol >= 0 && nextCol < 8 && !checkersBoardState[nextRow][nextCol]) {
+        moves.push({ fromRow: row, fromCol: col, toRow: nextRow, toCol: nextCol, capture: false });
+      }
+      const jumpRow = row + dr * 2;
+      const jumpCol = col + dc * 2;
+      if (jumpRow >= 0 && jumpRow < 8 && jumpCol >= 0 && jumpCol < 8 &&
+          checkersBoardState[nextRow]?.[nextCol] &&
+          checkersBoardState[nextRow][nextCol].color !== piece.color &&
+          !checkersBoardState[jumpRow][jumpCol]) {
+        moves.push({ fromRow: row, fromCol: col, toRow: jumpRow, toCol: jumpCol, capture: true, captureRow: nextRow, captureCol: nextCol });
+      }
+    }
+  }
+  return capturesOnly ? moves.filter(move => move.capture) : moves;
+}
+
+function getAllCheckersMoves(color) {
+  const all = [];
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const piece = checkersBoardState[row][col];
+      if (piece && piece.color === color) all.push(...getCheckersMoves(row, col));
+    }
+  }
+  const captures = all.filter(move => move.capture);
+  return captures.length ? captures : all;
+}
+
+function countCheckersPieces(color) {
+  return checkersBoardState.flat().filter(piece => piece && piece.color === color).length;
+}
+
+function renderCheckersBoard() {
+  const boardElement = document.getElementById("checkersBoard");
+  if (!boardElement) return;
+  boardElement.innerHTML = "";
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const square = document.createElement("button");
+      square.type = "button";
+      square.className = "checkers-square " + ((row + col) % 2 === 0 ? "light" : "dark");
+      square.setAttribute("aria-label", `Row ${row + 1}, column ${col + 1}`);
+      if (checkersSelected && checkersSelected.row === row && checkersSelected.col === col) square.classList.add("selected");
+      if (checkersLegalMoves.some(move => move.toRow === row && move.toCol === col)) square.classList.add("legal");
+      const piece = checkersBoardState[row][col];
+      if (piece) {
+        const pieceElement = document.createElement("span");
+        pieceElement.className = "checkers-piece " + piece.color;
+        pieceElement.textContent = piece.king ? "♛" : "";
+        square.appendChild(pieceElement);
+      }
+      square.addEventListener("click", () => handleCheckersClick(row, col));
+      boardElement.appendChild(square);
+    }
+  }
+  document.getElementById("checkersRedCount").textContent = countCheckersPieces("red");
+  document.getElementById("checkersBlackCount").textContent = countCheckersPieces("black");
+  document.getElementById("checkersMoveCount").textContent = checkersMoveCount;
+  updateCheckersStatus();
+}
+
+function updateCheckersStatus() {
+  const status = document.getElementById("checkersStatus");
+  status.className = "checkers-status";
+  if (checkersGameOver) {
+    const winner = checkersTurn === "red" ? "Black" : "Red";
+    status.textContent = `🏆 ${winner} Wins!`;
+    status.classList.add("finished");
+    return;
+  }
+  if (checkersForcedPiece) {
+    status.textContent = `⛓️ ${checkersTurn === "red" ? "Red" : "Black"}: continue jumping with the same piece!`;
+  } else {
+    status.textContent = `${checkersTurn === "red" ? "🔴 Red" : "⚫ Black"}'s Turn`;
+  }
+  if (checkersTurn === "black") status.classList.add("black-turn");
+}
+
+function handleCheckersClick(row, col) {
+  if (checkersGameOver) return;
+  const clickedPiece = checkersBoardState[row][col];
+  const isLegalTarget = checkersLegalMoves.some(move => move.toRow === row && move.toCol === col);
+  if (checkersSelected && isLegalTarget) {
+    const move = checkersLegalMoves.find(item => item.toRow === row && item.toCol === col);
+    applyCheckersMove(move);
+    return;
+  }
+  if (clickedPiece && clickedPiece.color === checkersTurn &&
+      (!checkersForcedPiece || (checkersForcedPiece.row === row && checkersForcedPiece.col === col))) {
+    const allMoves = checkersForcedPiece
+      ? getCheckersMoves(row, col, true)
+      : getAllCheckersMoves(checkersTurn).filter(move => move.fromRow === row && move.fromCol === col);
+    checkersSelected = allMoves.length ? { row, col } : null;
+    checkersLegalMoves = allMoves;
+  } else if (!checkersForcedPiece) {
+    checkersSelected = null;
+    checkersLegalMoves = [];
+  }
+  renderCheckersBoard();
+}
+
+function applyCheckersMove(move) {
+  checkersUndoStack.push(checkersCloneState());
+  const piece = checkersBoardState[move.fromRow][move.fromCol];
+  checkersBoardState[move.toRow][move.toCol] = piece;
+  checkersBoardState[move.fromRow][move.fromCol] = null;
+  if (move.capture) checkersBoardState[move.captureRow][move.captureCol] = null;
+  const becameKing = !piece.king && ((piece.color === "red" && move.toRow === 0) || (piece.color === "black" && move.toRow === 7));
+  if (becameKing) piece.king = true;
+  checkersMoveCount++;
+  playSFX("move");
+  checkersSelected = null;
+  checkersLegalMoves = [];
+
+  if (move.capture && !becameKing) {
+    const nextCaptures = getCheckersMoves(move.toRow, move.toCol, true);
+    if (nextCaptures.length) {
+      checkersForcedPiece = { row: move.toRow, col: move.toCol };
+      checkersSelected = { ...checkersForcedPiece };
+      checkersLegalMoves = nextCaptures;
+      renderCheckersBoard();
+      return;
+    }
+  }
+
+  checkersForcedPiece = null;
+  checkersTurn = checkersTurn === "red" ? "black" : "red";
+  const opponent = checkersTurn;
+  if (countCheckersPieces(opponent) === 0 || getAllCheckersMoves(opponent).length === 0) {
+    checkersGameOver = true;
+    playSFX("win");
+  }
+  renderCheckersBoard();
+}
+
+function undoCheckersMove() {
+  if (!checkersUndoStack.length) return;
+  const previous = checkersUndoStack.pop();
+  checkersRestoreState(previous);
+}
+
+function resetCheckers() {
+  checkersBoardState = createCheckersStartBoard();
+  checkersTurn = "red";
+  checkersSelected = null;
+  checkersLegalMoves = [];
+  checkersForcedPiece = null;
+  checkersGameOver = false;
+  checkersMoveCount = 0;
+  checkersUndoStack = [];
+  renderCheckersBoard();
+}
+
+resetCheckers();
 
 // XOX GAME
 let xoxBoard = ["", "", "", "", "", "", "", "", ""];
