@@ -1990,14 +1990,14 @@ html.dark #mineDifficulty {
   <button onclick="showSection('memoryGame')">
   🧠<br>Memory Game
   </button>
+  <button onclick="showSection('visualMemory')">
+  👁️<br>Visual Memory
+  </button>
   <button onclick="showSection('ghxRacing')">
   🏎️<br>GHX Racing
   </button>
   <button onclick="showSection('miniCalculator')">
   🧮<br>Calculator
-  </button>
-  <button onclick="showSection('visualMemory')">
-  👁️<br>Visual Memory
   </button>
 
 </section>
@@ -2824,7 +2824,7 @@ html.dark #mineDifficulty {
       <select id="mineDifficulty" onchange="changeMineDifficulty()">
         <option value="beginner">🟢 Beginner · 9×9</option>
         <option value="intermediate">🟡 Intermediate · 16×16</option>
-        <option value="expert">🔴 Expert · 30×16</option>
+        <option value="expert">🔴 Expert · 16×30</option>
       </select>
     </div>
     <p id="mineDifficultyInfo">9×9 board · 10 mines</p>
@@ -7406,9 +7406,8 @@ function handleVisualMemoryTile(index) {
         setVisualMemoryStatus(`✅ Level ${visualMemoryLevel} cleared!`);
       }
       updateVisualMemoryStats();
-      const completedToken = visualMemoryToken;
       setTimeout(() => {
-        if (completedToken === visualMemoryToken && !visualMemoryPlaying) {
+        if (!visualMemoryPlaying) {
           visualMemoryPlaying = true;
           nextVisualMemoryLevel();
         }
@@ -7419,9 +7418,8 @@ function handleVisualMemoryTile(index) {
     visualMemoryToken++;
     if (tile) tile.classList.add('wrong');
     setVisualMemoryTilesEnabled(false);
-    const completedLevel = Math.max(0, visualMemoryLevel - 1);
-    if (completedLevel > visualMemoryBestScore) {
-      visualMemoryBestScore = completedLevel;
+    if (visualMemoryLevel > visualMemoryBestScore) {
+      visualMemoryBestScore = visualMemoryLevel;
       localStorage.setItem('visualMemoryBestScore', String(visualMemoryBestScore));
       if (typeof saveDashboardToCloud === 'function') saveDashboardToCloud();
     }
@@ -7880,7 +7878,7 @@ renderTodaySchedule();
 const mineDifficulties = {
   beginner: { rows: 9, cols: 9, mines: 10, label: "Beginner" },
   intermediate: { rows: 16, cols: 16, mines: 40, label: "Intermediate" },
-  expert: { rows: 16, cols: 30, mines: 99, label: "Expert" }
+  expert: { rows: 30, cols: 16, mines: 99, label: "Expert" }
 };
 
 let mineDifficulty = "beginner";
