@@ -5289,21 +5289,11 @@ renderBookmarks();
 
 // BACKUP & RESTORE
 
-// Supabase authentication tokens must never be included in backup files
-// or overwritten during a restore.
-function isSupabaseAuthStorageKey(key) {
-  return /^sb-.+-auth-token$/i.test(key) ||
-    /supabase.*(?:auth|token)|(?:auth|token).*supabase/i.test(key);
-}
-
 function exportDashboardData() {
   const data = {};
 
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-
-    if (!key || isSupabaseAuthStorageKey(key)) continue;
-
     data[key] = localStorage.getItem(key);
   }
 
@@ -5325,14 +5315,12 @@ function exportDashboardData() {
   link.href = url;
   link.download = `my-dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`;
 
-  document.body.appendChild(link);
   link.click();
-  link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  URL.revokeObjectURL(url);
 
   document.getElementById("backupStatus").textContent =
-    "Backup exported successfully! Supabase login session was excluded.";
+    "Backup exported successfully!";
 }
 
 async function importDashboardData() {
@@ -5361,55 +5349,33 @@ async function importDashboardData() {
     const entries = Object.entries(backup.data);
 
     if (!entries.every(([key, value]) =>
-      typeof key === "string" &&
-      key.length > 0 &&
-      typeof value === "string"
+      typeof key === "string" && typeof value === "string"
     )) {
       throw new Error("Invalid backup data.");
     }
 
     if (!confirm(
-      "Import this backup? Current dashboard data and settings will be replaced. Your Supabase login session will be preserved."
+      "Import this backup? All current dashboard data will be replaced."
     )) {
       return;
     }
 
-    // Ignore authentication data from older or manually edited backups.
-    const safeEntries = entries.filter(([key]) =>
-      !isSupabaseAuthStorageKey(key)
-    );
-
-    // Snapshot only non-authentication data so it can be rolled back
-    // without touching the current Supabase login session.
     const oldData = {};
 
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-
-      if (!key || isSupabaseAuthStorageKey(key)) continue;
-
       oldData[key] = localStorage.getItem(key);
     }
 
     try {
-      // Replace app-local data while preserving Supabase auth storage.
-      Object.keys(oldData).forEach(key => {
-        localStorage.removeItem(key);
-      });
+      localStorage.clear();
 
-      safeEntries.forEach(([key, value]) => {
+      entries.forEach(([key, value]) => {
         localStorage.setItem(key, value);
       });
 
     } catch (error) {
-      // Restore the previous app data if any storage operation fails.
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const key = localStorage.key(i);
-
-        if (key && !isSupabaseAuthStorageKey(key)) {
-          localStorage.removeItem(key);
-        }
-      }
+      localStorage.clear();
 
       Object.entries(oldData).forEach(([key, value]) => {
         localStorage.setItem(key, value);
@@ -5418,35 +5384,14 @@ async function importDashboardData() {
       throw error;
     }
 
-    status.textContent = "Backup imported. Checking Cloud Sync...";
-
-    // Update the user's cloud copy when an account is currently logged in.
-    let cloudMessage = " Local data restored; no logged-in account was found.";
-
-    try {
-      const { data: { user }, error: userError } =
-        await supabaseClient.auth.getUser();
-
-      if (!userError && user) {
-        const cloudSaved = await saveDashboardToCloud();
-
-        cloudMessage = cloudSaved
-          ? " Cloud Sync updated successfully."
-          : " Local data restored, but Cloud Sync failed. Your local data is still available.";
-      }
-    } catch (cloudError) {
-      console.error("Cloud sync after restore failed:", cloudError);
-      cloudMessage = " Local data restored, but Cloud Sync could not be completed.";
-    }
-
-    status.textContent = "Backup imported successfully!" + cloudMessage + " Reloading...";
+    status.textContent = "Backup imported successfully! Reloading...";
 
     setTimeout(() => {
       location.reload();
-    }, 1500);
+    }, 1000);
 
   } catch (error) {
-    status.textContent = "Import failed: Invalid, unreadable, or unavailable storage.";
+    status.textContent = "Import failed: Invalid or unreadable backup file.";
     console.error("Backup import error:", error);
   }
 }
@@ -6047,16 +5992,7 @@ function applyDashboardData(data, preserveLegacyGarage = false) {
   if (!data) return;
 
   dashboardKeys.forEach(key => {
-    // Keep an existing local garage when an older cloud backup
-    // does not contain the Garage field yet.
-    if (
-      key === "ghxGarageSave" &&
-      preserveLegacyGarage &&
-      (data[key] === null || data[key] === undefined) &&
-      localStorage.getItem(key) !== null
-    ) {
-      return;
-    }
+    if (key === "ghxGarageSave" && preserveLegacyGarage) return;
 
     if (data[key] !== null && data[key] !== undefined) {
       localStorage.setItem(key, data[key]);
@@ -6101,22 +6037,21 @@ async function loadDashboardFromCloud(user) {
   }
 
   if (data) {
-    const hasLegacyLocalGarage =
-      (data.data?.ghxGarageSave === null ||
-       data.data?.ghxGarageSave === undefined) &&
-      localStorage.getItem("ghxGarageSave") !== null;
+    const cloudHasGarage =
+      data.data && data.data.ghxGarageSave !== null &&
+      data.data.ghxGarageSave !== undefined;
+    const hasLocalGarage = localStorage.getItem("ghxGarageSave") !== null;
+    const migrateLocalGarage = !cloudHasGarage && hasLocalGarage;
 
-    applyDashboardData(data.data, true);
+    applyDashboardData(data.data, migrateLocalGarage);
 
-    // Migrate an older local-only garage into this account's cloud data.
-    if (hasLegacyLocalGarage) {
-      const garageSaved = await saveDashboardToCloud();
-
-      if (!garageSaved) {
+    if (migrateLocalGarage) {
+      const migrated = await saveDashboardToCloud();
+      if (!migrated) {
         const message = document.getElementById("authMessage");
         if (message) {
           message.textContent =
-            "Garage masih tersimpan di perangkat ini, tetapi sinkronisasi cloud gagal.";
+            "Garage tersimpan di perangkat ini, tetapi belum berhasil disinkronkan ke cloud.";
         }
       }
     }
@@ -7904,7 +7839,6 @@ function saveGHXGarage() {
     JSON.stringify(garageData)
   );
 
-  // Keep Garage ownership and selected car synchronized across devices.
   scheduleCloudSave();
 }
 
