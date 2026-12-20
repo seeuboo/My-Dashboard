@@ -1742,6 +1742,7 @@ html.dark #mineDifficulty {
 
   <p id="authMessage"></p>
   <p id="accountStatus">Status: Not logged in</p>
+  <p id="cloudSyncStatus" aria-live="polite" style="font-size: 0.85rem; margin-top: 4px;"></p>
 </section>
 
 <section class="hero">
@@ -6003,25 +6004,30 @@ function applyDashboardData(data, preserveLegacyGarage = false) {
 }
 
 async function saveDashboardToCloud() {
-  const { data: { user } } = await supabaseClient.auth.getUser();
+  try {
+    const { data: { user } } = await supabaseClient.auth.getUser();
 
-  if (!user) return false;
+    if (!user) return false;
 
-  const { error } = await supabaseClient
-    .from("dashboard_data")
-    .upsert({
-      user_id: user.id,
-      data: getDashboardData(),
-      updated_at: new Date().toISOString()
-    });
+    const { error } = await supabaseClient
+      .from("dashboard_data")
+      .upsert({
+        user_id: user.id,
+        data: getDashboardData(),
+        updated_at: new Date().toISOString()
+      });
 
-  if (error) {
-    console.error("Cloud save failed:", error.message);
+    if (error) {
+      console.error("Cloud save failed:", error.message);
+      return false;
+    }
+
+    console.log("Dashboard synced to cloud!");
+    return true;
+  } catch (error) {
+    console.error("Cloud save failed:", error);
     return false;
   }
-
-  console.log("Dashboard synced to cloud!");
-  return true;
 }
 
 async function loadDashboardFromCloud(user) {
@@ -6079,12 +6085,41 @@ async function loadDashboardFromCloud(user) {
 }
 
 let cloudSaveTimer;
+let cloudSaveAttemptId = 0;
 
 function scheduleCloudSave() {
   clearTimeout(cloudSaveTimer);
+  const attemptId = ++cloudSaveAttemptId;
 
-  cloudSaveTimer = setTimeout(() => {
-    saveDashboardToCloud();
+  cloudSaveTimer = setTimeout(async () => {
+    const status = document.getElementById("cloudSyncStatus");
+
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (attemptId !== cloudSaveAttemptId) return;
+
+      if (!session) {
+        if (status) status.textContent = "";
+        return;
+      }
+
+      if (status) status.textContent = "Cloud Sync: Menyimpan...";
+
+      const saved = await saveDashboardToCloud();
+      if (attemptId !== cloudSaveAttemptId) return;
+
+      if (status) {
+        status.textContent = saved
+          ? "Cloud Sync: Tersimpan ✓"
+          : "Cloud Sync: Gagal menyimpan. Data lokal tetap tersimpan.";
+      }
+    } catch (error) {
+      console.error("Cloud autosave failed:", error);
+      if (attemptId === cloudSaveAttemptId && status) {
+        status.textContent =
+          "Cloud Sync: Gagal menyimpan. Data lokal tetap tersimpan.";
+      }
+    }
   }, 1500);
 }
 
