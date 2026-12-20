@@ -1624,6 +1624,18 @@ html.dark .schedule-class p {
 }
 
   
+
+/* VISUAL MEMORY GAME */
+#visualMemoryBoard { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; width:min(100%,390px); margin:18px auto; }
+.visual-memory-tile { aspect-ratio:1/1; min-width:0; border:2px solid rgba(0,0,0,.13); border-radius:9px; background:#667085; cursor:pointer; touch-action:manipulation; transition:background .12s, transform .12s, box-shadow .12s; -webkit-tap-highlight-color:transparent; }
+.visual-memory-tile:disabled { cursor:default; }
+.visual-memory-tile.target { background:#facc15; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 12px rgba(250,204,21,.5); }
+.visual-memory-tile.correct { background:#22c55e; border-color:#15803d; }
+.visual-memory-tile.wrong { background:#ef4444; border-color:#b91c1c; }
+.visual-memory-status { text-align:center; padding:12px; border-radius:10px; background:#eef0f4; color:#303642; font-weight:700; min-height:44px; margin:12px 0; }
+.visual-memory-meta { display:flex; flex-wrap:wrap; justify-content:space-around; gap:10px; color:#858b98; font-size:14px; }
+html.dark .visual-memory-status { background:#374151; color:#f9fafb; }
+
 /* MINESWEEPER */
 #minesweeperInfo {
   display: flex;
@@ -1960,6 +1972,9 @@ html.dark #mineDifficulty {
   <button onclick="showSection('chess')">
   ♟️<br>Chess
   </button>
+  <button onclick="showSection('checkers')">
+  🔴<br>Checkers
+  </button>
   <button onclick="showSection('xox')">
   ⭕<br>XOX
   </button>
@@ -1972,17 +1987,17 @@ html.dark #mineDifficulty {
   <button onclick="showSection('minesweeper')">
   💣<br>Minesweeper
   </button>
+  <button onclick="showSection('memoryGame')">
+  🧠<br>Memory Game
+  </button>
+  <button onclick="showSection('visualMemory')">
+  👁️<br>Visual Memory
+  </button>
   <button onclick="showSection('ghxRacing')">
   🏎️<br>GHX Racing
   </button>
   <button onclick="showSection('miniCalculator')">
   🧮<br>Calculator
-  </button>
-  <button onclick="showSection('checkers')">
-  🔴<br>Checkers
-  </button>
-  <button onclick="showSection('memoryGame')">
-  🧠<br>Memory Game
   </button>
 
 </section>
@@ -2858,6 +2873,25 @@ html.dark #mineDifficulty {
     <p class="checkers-help">Watch the buttons light up, then repeat the exact same order. Each correct round adds one more step.</p>
     <div class="memory-game-controls">
       <button class="action" id="memoryStartButton" onclick="startMemoryGame()">▶ Start Game</button>
+    </div>
+  </div>
+</section>
+
+
+<!-- VISUAL MEMORY GAME -->
+<section id="visualMemory">
+  <h3 class="section-title">👁️ Visual Memory</h3>
+  <div class="card">
+    <div class="visual-memory-meta">
+      <span>⭐ Level: <b id="visualMemoryLevel">0</b></span>
+      <span>🟨 Tiles: <b id="visualMemoryCount">0</b></span>
+      <span>🏆 Best: <b id="visualMemoryBest">0</b></span>
+    </div>
+    <div id="visualMemoryStatus" class="visual-memory-status" aria-live="polite">Press Start to play!</div>
+    <div id="visualMemoryBoard" role="group" aria-label="Visual memory grid"></div>
+    <p class="checkers-help">Remember which tiles light up. When they disappear, tap every matching tile. The number of tiles increases each level.</p>
+    <div class="memory-game-controls">
+      <button class="action" id="visualMemoryStartButton" onclick="startVisualMemoryGame()">▶ Start Game</button>
     </div>
   </div>
 </section>
@@ -6144,7 +6178,8 @@ const dashboardKeys = [
   "myGrades",
   "mySchedule",
   "ghxGarageSave",
-  "memoryBestScores"
+  "memoryBestScores",
+  "visualMemoryBestScore"
 ];
 
 function getDashboardData() {
@@ -7264,6 +7299,141 @@ function changeMemoryDifficulty() {
 loadMemoryBestScores();
 renderMemoryBoard();
 setMemoryTilesEnabled(false);
+
+
+// VISUAL MEMORY GAME (Human Benchmark-style)
+const VISUAL_MEMORY_TILE_COUNT = 25;
+let visualMemoryLevel = 0;
+let visualMemoryTargets = [];
+let visualMemoryFound = new Set();
+let visualMemoryPlaying = false;
+let visualMemoryShowing = false;
+let visualMemoryBestScore = Number(localStorage.getItem('visualMemoryBestScore') || 0);
+let visualMemoryToken = 0;
+
+function renderVisualMemoryBoard() {
+  const board = document.getElementById('visualMemoryBoard');
+  if (!board) return;
+  board.innerHTML = '';
+  for (let i = 0; i < VISUAL_MEMORY_TILE_COUNT; i++) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'visual-memory-tile';
+    tile.dataset.index = String(i);
+    tile.setAttribute('aria-label', `Tile ${i + 1}`);
+    tile.disabled = true;
+    tile.addEventListener('click', () => handleVisualMemoryTile(i));
+    board.appendChild(tile);
+  }
+  updateVisualMemoryStats();
+}
+
+function updateVisualMemoryStats() {
+  document.getElementById('visualMemoryLevel').textContent = visualMemoryLevel;
+  document.getElementById('visualMemoryCount').textContent = visualMemoryTargets.length;
+  document.getElementById('visualMemoryBest').textContent = visualMemoryBestScore;
+}
+
+function setVisualMemoryStatus(message) {
+  document.getElementById('visualMemoryStatus').textContent = message;
+}
+
+function setVisualMemoryTilesEnabled(enabled) {
+  document.querySelectorAll('#visualMemoryBoard .visual-memory-tile').forEach(tile => {
+    tile.disabled = !enabled;
+  });
+}
+
+function startVisualMemoryGame() {
+  visualMemoryToken++;
+  visualMemoryLevel = 0;
+  visualMemoryTargets = [];
+  visualMemoryFound = new Set();
+  visualMemoryPlaying = true;
+  visualMemoryShowing = false;
+  document.querySelectorAll('#visualMemoryBoard .visual-memory-tile').forEach(tile => {
+    tile.classList.remove('target', 'correct', 'wrong');
+  });
+  document.getElementById('visualMemoryStartButton').textContent = '↻ Restart Game';
+  nextVisualMemoryLevel();
+}
+
+async function nextVisualMemoryLevel() {
+  const token = ++visualMemoryToken;
+  visualMemoryLevel++;
+  const targetCount = Math.min(visualMemoryLevel + 2, VISUAL_MEMORY_TILE_COUNT);
+  visualMemoryTargets = [];
+  visualMemoryFound = new Set();
+  while (visualMemoryTargets.length < targetCount) {
+    const index = Math.floor(Math.random() * VISUAL_MEMORY_TILE_COUNT);
+    if (!visualMemoryTargets.includes(index)) visualMemoryTargets.push(index);
+  }
+  document.querySelectorAll('#visualMemoryBoard .visual-memory-tile').forEach(tile => {
+    tile.classList.remove('target', 'correct', 'wrong');
+  });
+  updateVisualMemoryStats();
+  visualMemoryShowing = true;
+  setVisualMemoryTilesEnabled(false);
+  setVisualMemoryStatus('👀 Memorize the highlighted tiles!');
+  visualMemoryTargets.forEach(index => {
+    const tile = document.querySelector(`#visualMemoryBoard .visual-memory-tile[data-index="${index}"]`);
+    if (tile) tile.classList.add('target');
+  });
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  if (token !== visualMemoryToken || !visualMemoryPlaying) return;
+  document.querySelectorAll('#visualMemoryBoard .visual-memory-tile').forEach(tile => tile.classList.remove('target'));
+  visualMemoryShowing = false;
+  setVisualMemoryTilesEnabled(true);
+  setVisualMemoryStatus(`🧠 Your turn! Find all ${targetCount} tiles.`);
+}
+
+function handleVisualMemoryTile(index) {
+  if (!visualMemoryPlaying || visualMemoryShowing || visualMemoryFound.has(index)) return;
+  const tile = document.querySelector(`#visualMemoryBoard .visual-memory-tile[data-index="${index}"]`);
+  if (visualMemoryTargets.includes(index)) {
+    visualMemoryFound.add(index);
+    if (tile) { tile.classList.add('correct'); tile.disabled = true; }
+    playSFX('move');
+    if (visualMemoryFound.size === visualMemoryTargets.length) {
+      visualMemoryPlaying = false;
+      setVisualMemoryTilesEnabled(false);
+      if (visualMemoryLevel > visualMemoryBestScore) {
+        visualMemoryBestScore = visualMemoryLevel;
+        localStorage.setItem('visualMemoryBestScore', String(visualMemoryBestScore));
+        if (typeof saveDashboardToCloud === 'function') saveDashboardToCloud();
+        setVisualMemoryStatus(`✅ Level ${visualMemoryLevel} cleared! New personal best!`);
+      } else {
+        setVisualMemoryStatus(`✅ Level ${visualMemoryLevel} cleared!`);
+      }
+      updateVisualMemoryStats();
+      const completedToken = visualMemoryToken;
+      setTimeout(() => {
+        if (completedToken === visualMemoryToken && !visualMemoryPlaying) {
+          visualMemoryPlaying = true;
+          nextVisualMemoryLevel();
+        }
+      }, 750);
+    }
+  } else {
+    visualMemoryPlaying = false;
+    visualMemoryToken++;
+    if (tile) tile.classList.add('wrong');
+    setVisualMemoryTilesEnabled(false);
+    const completedLevel = Math.max(0, visualMemoryLevel - 1);
+    if (completedLevel > visualMemoryBestScore) {
+      visualMemoryBestScore = completedLevel;
+      localStorage.setItem('visualMemoryBestScore', String(visualMemoryBestScore));
+      if (typeof saveDashboardToCloud === 'function') saveDashboardToCloud();
+    }
+    updateVisualMemoryStats();
+    setVisualMemoryStatus(`❌ Incorrect tile! You reached level ${visualMemoryLevel}.`);
+    document.getElementById('visualMemoryStartButton').textContent = '▶ Play Again';
+    playSFX('error');
+  }
+}
+
+renderVisualMemoryBoard();
+setVisualMemoryTilesEnabled(false);
 
 // XOX GAME
 let xoxBoard = ["", "", "", "", "", "", "", "", ""];
