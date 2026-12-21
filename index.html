@@ -1990,14 +1990,14 @@ html.dark #mineDifficulty {
   <button onclick="showSection('memoryGame')">
   🧠<br>Memory Game
   </button>
+  <button onclick="showSection('visualMemory')">
+  👁️<br>Visual Memory
+  </button>
   <button onclick="showSection('ghxRacing')">
   🏎️<br>GHX Racing
   </button>
   <button onclick="showSection('miniCalculator')">
   🧮<br>Calculator
-  </button>
-  <button onclick="showSection('visualMemory')">
-  👁️<br>Visual Memory
   </button>
 
 </section>
@@ -2824,7 +2824,7 @@ html.dark #mineDifficulty {
       <select id="mineDifficulty" onchange="changeMineDifficulty()">
         <option value="beginner">🟢 Beginner · 9×9</option>
         <option value="intermediate">🟡 Intermediate · 16×16</option>
-        <option value="expert">🔴 Expert · 30×16</option>
+        <option value="expert">🔴 Expert · 16×30</option>
       </select>
     </div>
     <p id="mineDifficultyInfo">9×9 board · 10 mines</p>
@@ -5671,52 +5671,28 @@ plElement.style.color =
   profitLoss < 0 ? "#dc2626" : "gray";
 }
 
-function buyCrypto() {
+async function buyCrypto() {
   if (!ghxWalletReady) return showTradeMessage("Please log in and wait for your wallet to load.");
   const amount = Number(document.getElementById("tradeAmount").value);
-  const cost = amount * cryptoPrice;
+  if (!Number.isFinite(amount) || amount <= 0) return showTradeMessage("Enter a valid amount!");
 
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return showTradeMessage("Enter a valid amount!");
-  }
+  const { data, error } = await supabaseClient.rpc("buy_ghx", { p_amount: amount });
+  if (error) return showTradeMessage(error.message);
 
-  if (cost > cryptoCash) {
-    return showTradeMessage("Not enough cash!");
-  }
-
-  cryptoCash = +(cryptoCash - cost).toFixed(2);
-  cryptoCostBasis += cost;
-  cryptoOwned += amount;
-
+  applyWalletRow(data);
   showTradeMessage("Successfully bought " + amount + " GHX!", "buy");
-  updateCryptoWallet();
-  saveCryptoGame();
 }
 
-function sellCrypto() {
+async function sellCrypto() {
   if (!ghxWalletReady) return showTradeMessage("Please log in and wait for your wallet to load.");
   const amount = Number(document.getElementById("tradeAmount").value);
+  if (!Number.isFinite(amount) || amount <= 0) return showTradeMessage("Enter a valid amount!");
 
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return showTradeMessage("Enter a valid amount!");
-  }
+  const { data, error } = await supabaseClient.rpc("sell_ghx", { p_amount: amount });
+  if (error) return showTradeMessage(error.message);
 
-  if (amount > cryptoOwned) {
-    return showTradeMessage("Not enough GHX!");
-  }
-
-  const averagePrice = cryptoOwned > 0
-  ? cryptoCostBasis / cryptoOwned
-  : 0;
-
-  cryptoCostBasis -= averagePrice * amount;
-  cryptoOwned -= amount;
-
-  cryptoCash = +(cryptoCash + (amount * cryptoPrice)).toFixed(2);
-
+  applyWalletRow(data);
   showTradeMessage("Successfully sold " + amount + " GHX!", "sell");
-  updateCryptoWallet();
-  saveCryptoGame();
 }
 
 function showTradeMessage(message, soundType) {
@@ -5734,38 +5710,9 @@ let cryptoPriceHistory = [100];
 
 const CRYPTO_SAVE_KEY = "ghxSimulatorSave";
 
+// Server sekarang menyimpan wallet; fungsi ini dipertahankan agar signOut() tetap jalan
 function saveCryptoGame() {
-  if (!ghxWalletReady || !ghxWalletUserId) return Promise.resolve(false);
-
-  const userId = ghxWalletUserId;
-  const saveData = {
-    crypto_cash: Number(cryptoCash),
-    crypto_owned: Number(cryptoOwned),
-    crypto_cost_basis: Number(cryptoCostBasis),
-    updated_at: new Date().toISOString()
-  };
-
-  ghxWalletSaveQueue = ghxWalletSaveQueue.then(async () => {
-    if (!ghxWalletReady || ghxWalletUserId !== userId) return false;
-
-    const { error } = await supabaseClient
-      .from("ghx_wallets")
-      .update(saveData)
-      .eq("user_id", userId);
-
-    if (error) {
-      console.error("GHX wallet cloud save failed:", error);
-      const message = document.getElementById("tradeMessage");
-      if (message) message.textContent = "Wallet save failed. Check your connection before trading again.";
-      return false;
-    }
-    return true;
-  }).catch(error => {
-    console.error("GHX wallet save queue failed:", error);
-    return false;
-  });
-
-  return ghxWalletSaveQueue;
+  return Promise.resolve(true);
 }
 
 async function getDefaultGHXCash() {
@@ -5780,6 +5727,22 @@ async function getDefaultGHXCash() {
   return Number.isFinite(amount) && amount >= 0 ? amount : 3000;
 }
 
+function applyWalletRow(w) {
+  cryptoCash      = Number(w.crypto_cash);
+  cryptoOwned     = Number(w.crypto_owned);
+  cryptoCostBasis = Number(w.crypto_cost_basis);
+
+  ghxOwnedCars = Array.isArray(w.owned_cars) && w.owned_cars.length
+    ? w.owned_cars.filter(id => ghxCarDatabase[id])
+    : ["starter"];
+  if (!ghxOwnedCars.includes("starter")) ghxOwnedCars.unshift("starter");
+  ghxActiveCar = ghxOwnedCars.includes(w.active_car) ? w.active_car : "starter";
+
+  updateCryptoWallet();
+  renderGHXGarage();
+  renderGHXCarShop();
+}
+
 async function loadCryptoGameForUser(user) {
   if (!user?.id) return false;
   if (ghxWalletReady && ghxWalletUserId === user.id) return true;
@@ -5787,86 +5750,16 @@ async function loadCryptoGameForUser(user) {
   ghxWalletReady = false;
   ghxWalletUserId = null;
 
-  const { data: existing, error: readError } = await supabaseClient
-    .from("ghx_wallets")
-    .select("user_id, crypto_cash, crypto_owned, crypto_cost_basis")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (readError) {
-    console.error("GHX wallet load failed:", readError);
-    showTradeMessage("Could not load wallet: " + readError.message);
+  const { data, error } = await supabaseClient.rpc("ghx_ensure_wallet");
+  if (error || !data) {
+    console.error("GHX wallet load failed:", error);
+    showTradeMessage("Could not load wallet: " + (error?.message || "unknown error"));
     return false;
   }
 
-  if (existing) {
-    cryptoCash = Number(existing.crypto_cash);
-    cryptoOwned = Number(existing.crypto_owned);
-    cryptoCostBasis = Number(existing.crypto_cost_basis);
-  } else {
-    // The old browser save belongs to this device's signed-in account.
-    // Keep its GHX holdings and cost basis, but apply the global default cash.
-    let legacy = null;
-    try {
-      const raw = localStorage.getItem(CRYPTO_SAVE_KEY);
-      if (raw) legacy = JSON.parse(raw);
-    } catch (error) {
-      console.warn("Legacy GHX wallet could not be parsed:", error);
-    }
-
-    const defaultCash = await getDefaultGHXCash();
-    const owned = Number(legacy?.cryptoOwned);
-    const basis = Number(legacy?.cryptoCostBasis);
-
-    cryptoCash = defaultCash;
-    cryptoOwned = Number.isFinite(owned) && owned >= 0 ? owned : 12;
-    cryptoCostBasis = Number.isFinite(basis) && basis >= 0 ? basis : 0;
-
-    const { error: insertError } = await supabaseClient
-      .from("ghx_wallets")
-      .insert({
-        user_id: user.id,
-        crypto_cash: cryptoCash,
-        crypto_owned: cryptoOwned,
-        crypto_cost_basis: cryptoCostBasis
-      });
-
-    if (insertError) {
-      // Another tab/device may have created the row during migration.
-      if (insertError.code === "23505") {
-        const { data: racedRow, error: racedError } = await supabaseClient
-          .from("ghx_wallets")
-          .select("user_id, crypto_cash, crypto_owned, crypto_cost_basis")
-          .eq("user_id", user.id)
-          .single();
-        if (racedError || !racedRow) {
-          console.error("GHX wallet migration conflict:", racedError || insertError);
-          showTradeMessage("Wallet migration failed. Your old local save is still preserved.");
-          return false;
-        }
-        cryptoCash = Number(racedRow.crypto_cash);
-        cryptoOwned = Number(racedRow.crypto_owned);
-        cryptoCostBasis = Number(racedRow.crypto_cost_basis);
-      } else {
-        console.error("GHX wallet migration failed:", insertError);
-        showTradeMessage("Wallet migration failed: " + insertError.message);
-        return false;
-      }
-    }
-  }
-
-  if (![cryptoCash, cryptoOwned, cryptoCostBasis].every(Number.isFinite) ||
-      cryptoCash < 0 || cryptoOwned < 0 || cryptoCostBasis < 0) {
-    console.error("Invalid GHX wallet values returned by database.");
-    showTradeMessage("Wallet data is invalid. Trading is locked for safety.");
-    return false;
-  }
-
+  applyWalletRow(data);
   ghxWalletUserId = user.id;
   ghxWalletReady = true;
-  updateCryptoWallet();
-  renderGHXCarShop?.();
-  console.log("GHX wallet loaded for account:", user.id);
   return true;
 }
 
@@ -6177,7 +6070,6 @@ const dashboardKeys = [
   "myBookmarks",
   "myGrades",
   "mySchedule",
-  "ghxGarageSave",
   "memoryBestScores",
   "visualMemoryBestScore"
 ];
@@ -6377,44 +6269,14 @@ async function signIn() {
 
 async function updateGlobalGHXPrice(newPrice) {
   const message = document.getElementById("ghxAdminMessage");
+  if (!isGhXAdmin) { if (message) message.textContent = "Access denied!"; return; }
 
-  if (!isGhXAdmin) {
-    if (message) message.textContent = "Access denied!";
-    return;
-  }
-
-  if (
-    !Number.isFinite(newPrice) ||
-    newPrice <= 0 ||
-    newPrice > 1000000000000
-  ) {
-    if (message) message.textContent = "Invalid price!";
-    return;
-  }
-
-  const updatedHistory = [
-    ...cryptoPriceHistory,
-    newPrice
-  ].slice(-60);
-
-  const { error } = await supabaseClient
-    .from("ghx_market")
-    .update({
-      price: newPrice,
-      history: updatedHistory,
-      updated_at: new Date().toISOString()
-    })
-    .eq("id", 1);
-
+  const { error } = await supabaseClient.rpc("admin_set_ghx_price", { p_price: newPrice });
   if (error) {
-    console.error("GHX update failed:", error);
     if (message) message.textContent = "Update failed: " + error.message;
     return;
   }
-
-  if (message) {
-    message.textContent = "GHX price updated globally to $" + newPrice;
-  }
+  if (message) message.textContent = "GHX price updated globally to $" + newPrice;
 }
 
 async function setGHXPrice() {
@@ -7406,9 +7268,8 @@ function handleVisualMemoryTile(index) {
         setVisualMemoryStatus(`✅ Level ${visualMemoryLevel} cleared!`);
       }
       updateVisualMemoryStats();
-      const completedToken = visualMemoryToken;
       setTimeout(() => {
-        if (completedToken === visualMemoryToken && !visualMemoryPlaying) {
+        if (!visualMemoryPlaying) {
           visualMemoryPlaying = true;
           nextVisualMemoryLevel();
         }
@@ -7419,9 +7280,8 @@ function handleVisualMemoryTile(index) {
     visualMemoryToken++;
     if (tile) tile.classList.add('wrong');
     setVisualMemoryTilesEnabled(false);
-    const completedLevel = Math.max(0, visualMemoryLevel - 1);
-    if (completedLevel > visualMemoryBestScore) {
-      visualMemoryBestScore = completedLevel;
+    if (visualMemoryLevel > visualMemoryBestScore) {
+      visualMemoryBestScore = visualMemoryLevel;
       localStorage.setItem('visualMemoryBestScore', String(visualMemoryBestScore));
       if (typeof saveDashboardToCloud === 'function') saveDashboardToCloud();
     }
@@ -7880,7 +7740,7 @@ renderTodaySchedule();
 const mineDifficulties = {
   beginner: { rows: 9, cols: 9, mines: 10, label: "Beginner" },
   intermediate: { rows: 16, cols: 16, mines: 40, label: "Intermediate" },
-  expert: { rows: 16, cols: 30, mines: 99, label: "Expert" }
+  expert: { rows: 30, cols: 16, mines: 99, label: "Expert" }
 };
 
 let mineDifficulty = "beginner";
@@ -8520,12 +8380,11 @@ function renderGHXGarage() {
   });
 }
 
-function selectGHXCar(carId) {
-  if (!ghxOwnedCars.includes(carId)) return;
-
-  ghxActiveCar = carId;
-  saveGHXGarage();
-  renderGHXGarage();
+async function selectGHXCar(carId) {
+  if (!ghxWalletReady || !ghxOwnedCars.includes(carId)) return;
+  const { data, error } = await supabaseClient.rpc("set_active_ghx_car", { p_car_id: carId });
+  if (error) return showTradeMessage(error.message);
+  applyWalletRow(data);
 }
 
 function renderGHXCarShop() {
@@ -8560,79 +8419,21 @@ function renderGHXCarShop() {
   });
 }
 
-function buyGHXCar(carId) {
+async function buyGHXCar(carId) {
   if (!ghxWalletReady) return showTradeMessage("Please log in and wait for your wallet to load.");
   const car = ghxCarDatabase[carId];
-
   if (!car) return;
 
-  if (ghxOwnedCars.includes(carId)) {
-    return showTradeMessage("You already own this car!");
-  }
+  const { data, error } = await supabaseClient.rpc("buy_ghx_car", { p_car_id: carId });
+  if (error) return showTradeMessage(error.message);
 
-  if (cryptoCash < car.price) {
-    return showTradeMessage("Not enough USD cash!");
-  }
-
-  // Deduct USD cash
-  cryptoCash = +(cryptoCash - car.price).toFixed(2);
-
-  // Add car to Garage
-  ghxOwnedCars.push(carId);
-
-  saveGHXGarage();
-
-  // Update wallet and save
-  updateCryptoWallet();
-  saveCryptoGame();
-
-  // Refresh Garage and Shop
-  renderGHXGarage();
-  renderGHXCarShop();
-
+  applyWalletRow(data);
   showTradeMessage("Successfully purchased " + car.name + "!", "buy");
 }
 
-function saveGHXGarage() {
-  const garageData = {
-    ownedCars: ghxOwnedCars,
-    activeCar: ghxActiveCar
-  };
+function saveGHXGarage() {}  // garasi kini disimpan di server
 
-  localStorage.setItem(
-    "ghxGarageSave",
-    JSON.stringify(garageData)
-  );
-
-  scheduleCloudSave();
-}
-
-function loadGHXGarage() {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem("ghxGarageSave") || "null"
-    );
-
-    if (!saved) return;
-
-    if (Array.isArray(saved.ownedCars)) {
-      ghxOwnedCars = [
-        ...new Set(saved.ownedCars.filter(id => ghxCarDatabase[id]))
-      ];
-    }
-
-    if (!ghxOwnedCars.includes("starter")) {
-      ghxOwnedCars.unshift("starter");
-    }
-
-    ghxActiveCar = ghxOwnedCars.includes(saved.activeCar)
-      ? saved.activeCar
-      : "starter";
-
-  } catch (error) {
-    console.error("Garage load failed:", error);
-  }
-}
+function loadGHXGarage() {}  // garasi kini dimuat dari wallet server
 
 const ghxCheckpoints = [
   { x: 780, y: 160 },
@@ -8643,7 +8444,7 @@ const ghxCheckpoints = [
   { x: 420, y: 270 }
 ];
 
-function showGHXResults() {
+async function showGHXResults() {
   if (!ghxWalletReady) {
     showTradeMessage("Log in to save GHX Racing rewards.");
     return;
@@ -8651,37 +8452,28 @@ function showGHXResults() {
   if (ghxRewardClaimed) return;
   ghxRewardClaimed = true;
 
-  const time = ghxElapsed / 1000;
-
-  let medal = "❌ FAILED";
-  let reward = 0;
-
-  if (time <= 15) {
-    medal = "🥇 GOLD";
-    reward = 0.5;
-  } else if (time <= 20) {
-    medal = "🥈 SILVER";
-    reward = 0.25;
-  } else if (time <= 25) {
-    medal = "🥉 BRONZE";
-    reward = 0.125;
-  }
+  const { data, error } = await supabaseClient.rpc("claim_ghx_race_reward");
 
   document.getElementById("ghxFinalTime").textContent =
     document.getElementById("ghxTimer").textContent;
 
-  document.getElementById("ghxMedal").textContent = medal;
-
-  document.getElementById("ghxReward").textContent =
-    "Reward: +" + reward.toFixed(2) + " GHX";
-
-  document.getElementById("ghxResult").style.display = "block";
-  playSFX(reward > 0 ? "reward" : "lose");
-
-  if (reward > 0) {
-    cryptoOwned += reward;
-    saveCryptoGame();
+  if (error) {
+    document.getElementById("ghxMedal").textContent = "⚠️ NOT SAVED";
+    document.getElementById("ghxReward").textContent = error.message;
+    document.getElementById("ghxResult").style.display = "block";
+    playSFX("error");
+    return;
   }
+
+  const icons = { GOLD: "🥇", SILVER: "🥈", BRONZE: "🥉", FAILED: "❌" };
+  document.getElementById("ghxMedal").textContent =
+    icons[data.medal] + " " + data.medal;
+  document.getElementById("ghxReward").textContent =
+    "Reward: +" + Number(data.reward).toFixed(3) + " GHX";
+  document.getElementById("ghxResult").style.display = "block";
+
+  applyWalletRow(data.wallet);
+  playSFX(data.reward > 0 ? "reward" : "lose");
 }
 
 function checkGHXFinishLine() {
@@ -8835,28 +8627,41 @@ function ghxGameLoop() {
   requestAnimationFrame(ghxGameLoop);
 }
 
-function startGHXRacing() {
-  if (ghxRunning) return;
+let ghxStarting = false;
 
-  ghxCarX = 545;
-  ghxCarY = 105;
-  ghxCarAngle = 0;
-  ghxCarSpeed = 0;
-  ghxGear = 1;
-  document.getElementById("ghxGear").textContent = "1";
+async function startGHXRacing() {
+  if (ghxRunning || ghxStarting) return;
+  ghxStarting = true;
 
-  ghxElapsed = 0;
-  ghxStartTime = performance.now();
-  ghxCheckpointIndex = 0;
-  ghxLapCompleted = false;
-  ghxReadyToFinish = false;
-  document.getElementById("ghxCheckpoint").textContent = "0/6";
+  try {
+    if (ghxWalletReady) {
+      const { error } = await supabaseClient.rpc("start_ghx_race");
+      if (error) console.warn("Race session failed:", error.message);
+    }
 
-  document.getElementById("ghxTimer").textContent =
-  "00:00.00";
+    ghxRewardClaimed = false;
+    document.getElementById("ghxResult").style.display = "none";
 
-  ghxRunning = true;
-  ghxGameLoop();
+    ghxCarX = 545;
+    ghxCarY = 105;
+    ghxCarAngle = 0;
+    ghxCarSpeed = 0;
+    ghxGear = 1;
+    document.getElementById("ghxGear").textContent = "1";
+
+    ghxElapsed = 0;
+    ghxStartTime = performance.now();
+    ghxCheckpointIndex = 0;
+    ghxLapCompleted = false;
+    ghxReadyToFinish = false;
+    document.getElementById("ghxCheckpoint").textContent = "0/6";
+    document.getElementById("ghxTimer").textContent = "00:00.00";
+
+    ghxRunning = true;
+    ghxGameLoop();
+  } finally {
+    ghxStarting = false;
+  }
 }
 
 // Keyboard controls
