@@ -447,6 +447,83 @@ html.dark .global-chat-avatar { background: #1e3a8a; color: #dbeafe; }
   .global-chat-connection { font-size: 10px; }
 }
 
+
+/* GLOBAL CHAT PROFILE EDITOR */
+#globalChatProfileModal {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, .58);
+}
+#globalChatProfileModal[hidden] { display: none !important; }
+.global-chat-profile-card {
+  width: min(420px, 100%);
+  max-height: min(90vh, 680px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 17px;
+  background: #fff;
+  color: #252a34;
+  box-shadow: 0 20px 55px rgba(15, 23, 42, .25);
+}
+.global-chat-profile-card h3 { margin: 0 0 5px; font-size: 19px; }
+.global-chat-profile-subtitle { margin: 0 0 18px; color: #7b8493; font-size: 12px; line-height: 1.5; }
+.global-chat-profile-preview {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 8px 0 18px;
+}
+#globalChatProfileAvatarPreview {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 25px;
+  font-weight: 700;
+}
+#globalChatProfileAvatarPreview img { width: 100%; height: 100%; object-fit: cover; }
+.global-chat-profile-field { display: block; margin: 13px 0; font-size: 13px; font-weight: 700; }
+.global-chat-profile-field input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 7px;
+  padding: 11px 12px;
+  border: 1px solid #d8dee8;
+  border-radius: 10px;
+  background: #fff;
+  color: #252a34;
+  font: inherit;
+  font-size: 14px;
+}
+.global-chat-profile-help { margin: 5px 0 0; color: #858b98; font-size: 11px; font-weight: 400; }
+.global-chat-profile-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.global-chat-profile-actions button { min-height: 40px; }
+#globalChatProfileStatus { min-height: 18px; margin-top: 10px; color: #64748b; font-size: 12px; }
+.global-chat-profile-button {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid #d8dee8;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+html.dark .global-chat-profile-card { background: #1f2937; color: #f3f4f6; border-color: #374151; }
+html.dark .global-chat-profile-field input { background: #111827; color: #f3f4f6; border-color: #374151; }
+html.dark #globalChatProfileAvatarPreview { background: #1e3a8a; color: #dbeafe; }
+html.dark .global-chat-profile-button { background: #111827; border-color: #374151; color: #f3f4f6; }
+
 .sidebar-preview h3 {
   margin-bottom: 9px;
   font-size: 19px;
@@ -2387,6 +2464,7 @@ html.dark #mineDifficulty {
         <p id="globalChatIdentity">Login required</p>
       </div>
       <span id="globalChatConnection" class="global-chat-connection">Offline</span>
+      <button id="globalChatProfileButton" class="global-chat-profile-button" type="button" onclick="openGlobalChatProfile()" hidden>Profile</button>
     </div>
 
     <div class="global-chat-notice">
@@ -2404,6 +2482,38 @@ html.dark #mineDifficulty {
       <button id="globalChatSend" class="action" type="submit" disabled>Send</button>
     </form>
     <p id="globalChatStatus" aria-live="polite">Connecting...</p>
+  </section>
+</div>
+
+
+<!-- GLOBAL CHAT PROFILE EDITOR -->
+<div id="globalChatProfileModal" hidden role="dialog" aria-modal="true" aria-labelledby="globalChatProfileTitle">
+  <section class="global-chat-profile-card">
+    <h3 id="globalChatProfileTitle">Edit Profile</h3>
+    <p class="global-chat-profile-subtitle">Atur nama dan foto yang terlihat oleh anggota Global Chat.</p>
+    <div class="global-chat-profile-preview">
+      <div id="globalChatProfileAvatarPreview" aria-label="Avatar preview">U</div>
+      <label class="global-chat-profile-field" style="margin:0; text-align:center;">
+        Pilih avatar
+        <input id="globalChatProfileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp">
+        <p class="global-chat-profile-help">JPG, PNG, atau WebP. Maksimal 2 MB.</p>
+      </label>
+    </div>
+    <label class="global-chat-profile-field" for="globalChatProfileDisplayName">
+      Nickname / Display Name
+      <input id="globalChatProfileDisplayName" type="text" maxlength="32" minlength="1" autocomplete="nickname" placeholder="Nama yang tampil di chat">
+      <p class="global-chat-profile-help">1–32 karakter. Username akun tidak berubah.</p>
+    </label>
+    <label class="global-chat-profile-field" for="globalChatProfileUsername">
+      Username
+      <input id="globalChatProfileUsername" type="text" disabled>
+      <p class="global-chat-profile-help">Username adalah identitas akun dan tidak bisa diubah di sini.</p>
+    </label>
+    <div class="global-chat-profile-actions">
+      <button class="global-chat-profile-button" type="button" onclick="closeGlobalChatProfile()">Cancel</button>
+      <button id="globalChatProfileSave" class="action" type="button" onclick="saveGlobalChatProfile()">Save Changes</button>
+    </div>
+    <p id="globalChatProfileStatus" role="status" aria-live="polite"></p>
   </section>
 </div>
 
@@ -7268,6 +7378,7 @@ async function openGlobalChat() {
   const identity = document.getElementById("globalChatIdentity");
   const connection = document.getElementById("globalChatConnection");
   const loginButton = document.getElementById("globalChatLoginButton");
+  const profileButton = document.getElementById("globalChatProfileButton");
 
   if (!overlay) return;
   overlay.hidden = false;
@@ -7294,6 +7405,7 @@ async function openGlobalChat() {
       if (identity) identity.textContent = "You are not logged in";
       if (connection) connection.textContent = "Login required";
       if (loginButton) loginButton.hidden = false;
+      if (profileButton) profileButton.hidden = true;
       showGlobalChatEmpty("Login ke akun My Dashboard untuk bergabung ke Global Room.");
       setGlobalChatStatus("Global Chat hanya tersedia untuk pengguna yang sudah login.");
       return;
@@ -7309,6 +7421,7 @@ async function openGlobalChat() {
 
     if (profileError) throw profileError;
     globalChatProfile = profile;
+    if (profileButton) profileButton.hidden = !profile;
 
     if (identity) {
       identity.textContent = profile
@@ -7347,6 +7460,17 @@ async function openGlobalChat() {
           if (!overlay.hidden) loadGlobalChatMessages();
         }
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "chat_profiles"
+        },
+        () => {
+          if (!overlay.hidden) loadGlobalChatMessages();
+        }
+      )
       .subscribe(status => {
         if (connection) {
           connection.textContent = status === "SUBSCRIBED"
@@ -7366,6 +7490,121 @@ async function openGlobalChat() {
     setGlobalChatComposerEnabled(false);
   }
 }
+
+
+function setGlobalChatProfilePreview(avatarPath, fallbackName) {
+  const preview = document.getElementById("globalChatProfileAvatarPreview");
+  if (!preview) return;
+  preview.replaceChildren();
+  const url = getGlobalChatAvatarUrl(avatarPath);
+  if (url) {
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = "Avatar preview";
+    image.onerror = () => {
+      preview.textContent = getGlobalChatInitials(fallbackName);
+    };
+    preview.appendChild(image);
+  } else {
+    preview.textContent = getGlobalChatInitials(fallbackName);
+  }
+}
+
+function openGlobalChatProfile() {
+  if (!globalChatUser || !globalChatProfile) return;
+  const modal = document.getElementById("globalChatProfileModal");
+  const displayName = document.getElementById("globalChatProfileDisplayName");
+  const username = document.getElementById("globalChatProfileUsername");
+  const avatarInput = document.getElementById("globalChatProfileAvatarInput");
+  const status = document.getElementById("globalChatProfileStatus");
+  if (!modal || !displayName || !username) return;
+
+  displayName.value = globalChatProfile.display_name || "";
+  username.value = globalChatProfile.username ? "@" + globalChatProfile.username : "";
+  if (avatarInput) avatarInput.value = "";
+  if (status) status.textContent = "";
+  setGlobalChatProfilePreview(globalChatProfile.avatar_url, globalChatProfile.display_name || globalChatProfile.username);
+  modal.hidden = false;
+  displayName.focus({ preventScroll: true });
+}
+
+function closeGlobalChatProfile() {
+  const modal = document.getElementById("globalChatProfileModal");
+  if (modal) modal.hidden = true;
+}
+
+async function saveGlobalChatProfile() {
+  const displayNameInput = document.getElementById("globalChatProfileDisplayName");
+  const avatarInput = document.getElementById("globalChatProfileAvatarInput");
+  const saveButton = document.getElementById("globalChatProfileSave");
+  const status = document.getElementById("globalChatProfileStatus");
+  if (!globalChatUser || !globalChatProfile || !displayNameInput) return;
+
+  const displayName = displayNameInput.value.trim();
+  if (!displayName || displayName.length > 32) {
+    if (status) status.textContent = "Nickname harus berisi 1–32 karakter.";
+    displayNameInput.focus();
+    return;
+  }
+
+  const file = avatarInput && avatarInput.files ? avatarInput.files[0] : null;
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (file && !allowedTypes.includes(file.type)) {
+    if (status) status.textContent = "Format avatar harus JPG, PNG, atau WebP.";
+    return;
+  }
+  if (file && file.size > 2 * 1024 * 1024) {
+    if (status) status.textContent = "Ukuran avatar maksimal 2 MB.";
+    return;
+  }
+
+  if (saveButton) saveButton.disabled = true;
+  if (status) status.textContent = "Menyimpan profil...";
+
+  try {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session || sessionData.session.user.id !== globalChatUser.id) {
+      throw new Error("Sesi login berubah. Buka ulang Global Chat.");
+    }
+
+    let avatarPath = globalChatProfile.avatar_url || null;
+    if (file) {
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+      avatarPath = globalChatUser.id + "/avatar." + extension;
+      const { error: uploadError } = await supabaseClient.storage
+        .from("chat-avatars")
+        .upload(avatarPath, file, {
+          cacheControl: "3600",
+          upsert: true,
+          contentType: file.type
+        });
+      if (uploadError) throw uploadError;
+    }
+
+    const { data: updatedProfile, error: updateError } = await supabaseClient
+      .from("chat_profiles")
+      .update({ display_name: displayName, avatar_url: avatarPath })
+      .eq("user_id", globalChatUser.id)
+      .select("user_id, username, display_name, avatar_url")
+      .single();
+    if (updateError) throw updateError;
+
+    globalChatProfile = updatedProfile;
+    const identity = document.getElementById("globalChatIdentity");
+    if (identity) identity.textContent = updatedProfile.display_name + " · @" + updatedProfile.username;
+    setGlobalChatProfilePreview(updatedProfile.avatar_url, updatedProfile.display_name);
+    if (status) status.textContent = "Profil berhasil disimpan.";
+    await loadGlobalChatMessages();
+    window.setTimeout(closeGlobalChatProfile, 500);
+  } catch (error) {
+    console.error("Global Chat profile update failed:", error);
+    if (status) status.textContent = "Gagal menyimpan: " + (error.message || "Unknown error");
+  } finally {
+    if (saveButton) saveButton.disabled = false;
+  }
+}
+
 
 function closeGlobalChat() {
   const overlay = document.getElementById("globalChatOverlay");
@@ -7450,8 +7689,11 @@ async function sendGlobalChatMessage(event) {
 }
 
 document.addEventListener("keydown", event => {
+  const profileModal = document.getElementById("globalChatProfileModal");
   const overlay = document.getElementById("globalChatOverlay");
-  if (event.key === "Escape" && overlay && !overlay.hidden) {
+  if (event.key === "Escape" && profileModal && !profileModal.hidden) {
+    closeGlobalChatProfile();
+  } else if (event.key === "Escape" && overlay && !overlay.hidden) {
     closeGlobalChat();
   }
 });
