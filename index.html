@@ -191,6 +191,11 @@ body {
   background: rgba(15, 23, 42, .5);
 }
 
+/* The author display:grid rule must not override the HTML hidden attribute. */
+.sidebar-preview-backdrop[hidden] {
+  display: none !important;
+}
+
 .sidebar-preview {
   width: min(420px, 100%);
   padding: 24px;
