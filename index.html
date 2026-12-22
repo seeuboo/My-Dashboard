@@ -34,6 +34,236 @@ body {
   margin: auto;
 }
 
+/* GLOBAL SIDEBAR NAVIGATION */
+#sidebarToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-right: 13px;
+  border: 1px solid #e1e4e9;
+  border-radius: 10px;
+  background: white;
+  color: #252a34;
+  font-size: 21px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, .42);
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+
+.sidebar-backdrop.is-visible {
+  opacity: 1;
+}
+
+.app-sidebar {
+  position: fixed;
+  z-index: 1001;
+  inset: 0 auto 0 0;
+  width: min(285px, 86vw);
+  padding: 22px 16px;
+  background: #fff;
+  color: #252a34;
+  border-right: 1px solid #e5e7eb;
+  box-shadow: 12px 0 35px rgba(15, 23, 42, .12);
+  transform: translateX(-105%);
+  transition: transform .24s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  overflow-y: auto;
+}
+
+.app-sidebar.is-open {
+  transform: translateX(0);
+}
+
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px 14px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.sidebar-brand {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sidebar-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e1e4e9;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: inherit;
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.sidebar-label {
+  margin: 0 8px 8px;
+  color: #8a93a2;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.sidebar-nav {
+  display: grid;
+  gap: 7px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.sidebar-link:hover {
+  background: #f1f5ff;
+  border-color: #e1e9ff;
+}
+
+.sidebar-link-icon {
+  width: 23px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.sidebar-link-text {
+  flex: 1;
+}
+
+.sidebar-soon {
+  padding: 3px 7px;
+  border-radius: 20px;
+  background: #eef2ff;
+  color: #5268b5;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 13px 9px 3px;
+  border-top: 1px solid #edf0f3;
+  color: #8a93a2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.sidebar-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .5);
+}
+
+.sidebar-preview {
+  width: min(420px, 100%);
+  padding: 24px;
+  border: 1px solid #e5e7eb;
+  border-radius: 17px;
+  background: white;
+  color: #252a34;
+  box-shadow: 0 20px 55px rgba(15, 23, 42, .2);
+}
+
+.sidebar-preview h3 {
+  margin-bottom: 9px;
+  font-size: 19px;
+}
+
+.sidebar-preview p {
+  color: #737d8d;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.sidebar-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+body.sidebar-open {
+  overflow: hidden;
+}
+
+html.dark #sidebarToggle,
+html.dark .app-sidebar,
+html.dark .sidebar-close,
+html.dark .sidebar-preview {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #374151;
+}
+
+html.dark .sidebar-top,
+html.dark .sidebar-footer {
+  border-color: #374151;
+}
+
+html.dark .sidebar-link:hover {
+  background: #374151;
+  border-color: #4b5563;
+}
+
+html.dark .sidebar-soon {
+  background: #27365e;
+  color: #bfdbfe;
+}
+
+html.dark .sidebar-preview p {
+  color: #9ca3af;
+}
+
+@media (max-width: 600px) {
+  #sidebarToggle {
+    width: 39px;
+    height: 39px;
+    margin-right: 9px;
+  }
+  .header-brand h2 {
+    font-size: 19px;
+  }
+  .header-brand p {
+    font-size: 11px;
+  }
+}
+
 header {
   display: flex;
   justify-content: space-between;
@@ -1832,9 +2062,19 @@ html.dark #mineDifficulty {
 <div class="container">
 
 <header>
-  <div>
-    <h2>My Dashboard.</h2>
-    <p>Personal Workspace</p>
+  <div class="header-brand">
+    <button
+      id="sidebarToggle"
+      type="button"
+      aria-label="Open navigation sidebar"
+      aria-controls="appSidebar"
+      aria-expanded="false"
+      onclick="toggleSidebar()"
+    >☰</button>
+    <div>
+      <h2>My Dashboard.</h2>
+      <p>Personal Workspace</p>
+    </div>
   </div>
 
   <div style="display:flex; align-items:center; gap:12px;">
@@ -1842,6 +2082,55 @@ html.dark #mineDifficulty {
     <button id="themeToggle" onclick="toggleTheme()">🌙</button>
   </div>
 </header>
+
+<!-- GLOBAL SIDEBAR -->
+<div id="sidebarBackdrop" class="sidebar-backdrop" hidden onclick="closeSidebar()"></div>
+<aside id="appSidebar" class="app-sidebar" aria-label="Main navigation" aria-hidden="true" inert>
+  <div class="sidebar-top">
+    <div class="sidebar-brand">My Dashboard.</div>
+    <button class="sidebar-close" type="button" aria-label="Close sidebar" onclick="closeSidebar()">×</button>
+  </div>
+
+  <div>
+    <div class="sidebar-label">Workspace</div>
+    <nav class="sidebar-nav" aria-label="Workspace navigation">
+      <button class="sidebar-link" type="button" onclick="closeSidebar(); showSection('home')">
+        <span class="sidebar-link-icon">🏠</span>
+        <span class="sidebar-link-text">Dashboard</span>
+      </button>
+    </nav>
+  </div>
+
+  <div>
+    <div class="sidebar-label">Community & Ideas</div>
+    <nav class="sidebar-nav" aria-label="Community navigation">
+      <button class="sidebar-link" type="button" onclick="showSidebarFeature('chat')">
+        <span class="sidebar-link-icon">💬</span>
+        <span class="sidebar-link-text">Global Chat</span>
+        <span class="sidebar-soon">SOON</span>
+      </button>
+      <button class="sidebar-link" type="button" onclick="showSidebarFeature('ideas')">
+        <span class="sidebar-link-icon">💡</span>
+        <span class="sidebar-link-text">Idea Vault</span>
+        <span class="sidebar-soon">SOON</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="sidebar-footer">
+    Your workspace, community, and ideas in one place.
+  </div>
+</aside>
+
+<div id="sidebarFeaturePreview" class="sidebar-preview-backdrop" hidden onclick="closeSidebarFeature(event)">
+  <section class="sidebar-preview" role="dialog" aria-modal="true" aria-labelledby="sidebarPreviewTitle">
+    <h3 id="sidebarPreviewTitle">Coming soon</h3>
+    <p id="sidebarPreviewDescription">This feature is being prepared.</p>
+    <div class="sidebar-preview-actions">
+      <button class="action" type="button" onclick="closeSidebarFeature()">Got it</button>
+    </div>
+  </section>
+</div>
 
 <!-- ACCOUNT LOGIN -->
 <section class="card" id="authSection">
@@ -4276,6 +4565,86 @@ function initializeMiniCalculator() {
 
 document.addEventListener("DOMContentLoaded", initializeMiniCalculator);
 
+
+// GLOBAL SIDEBAR NAVIGATION
+
+function toggleSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  if (!sidebar) return;
+  if (sidebar.classList.contains("is-open")) closeSidebar();
+  else openSidebar();
+}
+
+function openSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  const toggle = document.getElementById("sidebarToggle");
+  if (!sidebar || !backdrop) return;
+
+  backdrop.hidden = false;
+  requestAnimationFrame(() => backdrop.classList.add("is-visible"));
+  sidebar.classList.add("is-open");
+  sidebar.setAttribute("aria-hidden", "false");
+  sidebar.removeAttribute("inert");
+  document.body.classList.add("sidebar-open");
+  if (toggle) toggle.setAttribute("aria-expanded", "true");
+}
+
+function closeSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  const toggle = document.getElementById("sidebarToggle");
+  if (!sidebar || !backdrop) return;
+
+  sidebar.classList.remove("is-open");
+  sidebar.setAttribute("aria-hidden", "true");
+  sidebar.setAttribute("inert", "");
+  backdrop.classList.remove("is-visible");
+  document.body.classList.remove("sidebar-open");
+  if (toggle) {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus({ preventScroll: true });
+  }
+  window.setTimeout(() => {
+    if (!sidebar.classList.contains("is-open")) backdrop.hidden = true;
+  }, 250);
+}
+
+function showSidebarFeature(feature) {
+  closeSidebar();
+
+  const preview = document.getElementById("sidebarFeaturePreview");
+  const title = document.getElementById("sidebarPreviewTitle");
+  const description = document.getElementById("sidebarPreviewDescription");
+  if (!preview || !title || !description) return;
+
+  if (feature === "chat") {
+    title.textContent = "💬 Global Chat";
+    description.textContent = "Global Chat is planned for a future update. It will include a shared room and custom rooms.";
+  } else if (feature === "ideas") {
+    title.textContent = "💡 Idea Vault";
+    description.textContent = "Idea Vault is planned for a future update. It will help you save, organize, and track your ideas.";
+  } else {
+    return;
+  }
+
+  preview.hidden = false;
+}
+
+function closeSidebarFeature(event) {
+  const preview = document.getElementById("sidebarFeaturePreview");
+  if (!preview) return;
+  if (event && event.target !== preview) return;
+  preview.hidden = true;
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    const preview = document.getElementById("sidebarFeaturePreview");
+    if (preview && !preview.hidden) preview.hidden = true;
+    else closeSidebar();
+  }
+});
 
 // NAVIGATION
 
