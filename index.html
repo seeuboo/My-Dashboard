@@ -561,6 +561,70 @@ html.dark .global-chat-profile-field input { background: #111827; color: #f3f4f6
 html.dark #globalChatProfileAvatarPreview { background: #1e3a8a; color: #dbeafe; }
 html.dark .global-chat-profile-button { background: #111827; border-color: #374151; color: #f3f4f6; }
 
+/* GLOBAL CHAT: VIEW MEMBER PROFILE */
+.global-chat-user-trigger {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+.global-chat-user-trigger:hover { filter: brightness(.88); }
+.global-chat-message-name.global-chat-user-trigger { font-weight: 700; }
+.global-chat-avatar.global-chat-user-trigger { outline-offset: 3px; }
+#globalChatUserProfileModal {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, .62);
+}
+#globalChatUserProfileModal[hidden] { display: none !important; }
+.global-chat-user-profile-card {
+  width: min(390px, 100%);
+  padding: 23px;
+  border: 1px solid #e5e7eb;
+  border-radius: 19px;
+  background: #fff;
+  color: #252a34;
+  box-shadow: 0 20px 55px rgba(15, 23, 42, .28);
+  text-align: center;
+}
+.global-chat-user-profile-close-row { display: flex; justify-content: flex-end; }
+.global-chat-user-profile-close {
+  width: 34px; height: 34px; border: 1px solid #e5e7eb; border-radius: 9px;
+  background: #f8fafc; color: inherit; font-size: 19px; cursor: pointer;
+}
+.global-chat-user-profile-avatar {
+  display: grid; place-items: center; width: 104px; height: 104px; margin: 4px auto 14px;
+  overflow: hidden; border-radius: 50%; background: #dbeafe; color: #1d4ed8;
+  font-size: 30px; font-weight: 700;
+}
+.global-chat-user-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.global-chat-user-profile-name { margin: 0; font-size: 21px; overflow-wrap: anywhere; }
+.global-chat-user-profile-username { margin: 6px 0 0; color: #7b8493; font-size: 13px; }
+.global-chat-user-profile-note { margin: 12px 0 18px; color: #7b8493; font-size: 12px; }
+.global-chat-user-profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.global-chat-user-profile-actions button {
+  min-height: 42px; padding: 9px 11px; border: 1px solid #d8dee8; border-radius: 10px;
+  background: #f8fafc; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.global-chat-user-profile-actions button.primary { border-color: #3867e8; background: #3867e8; color: white; }
+.global-chat-user-profile-actions button:disabled { opacity: .55; cursor: not-allowed; }
+#globalChatUserProfileStatus { min-height: 17px; margin-top: 12px; color: #64748b; font-size: 11px; }
+html.dark .global-chat-user-profile-card { border-color: #374151; background: #1f2937; color: #f3f4f6; }
+html.dark .global-chat-user-profile-close,
+html.dark .global-chat-user-profile-actions button { border-color: #4b5563; background: #111827; color: #f3f4f6; }
+html.dark .global-chat-user-profile-actions button.primary { border-color: #3867e8; background: #3867e8; color: white; }
+@media (max-width: 480px) {
+  .global-chat-user-profile-card { padding: 18px; }
+  .global-chat-user-profile-actions { grid-template-columns: 1fr; }
+}
+
 .sidebar-preview h3 {
   margin-bottom: 9px;
   font-size: 19px;
@@ -2551,6 +2615,24 @@ html.dark #mineDifficulty {
       <button id="globalChatProfileSave" class="action" type="button" onclick="saveGlobalChatProfile()">Save Changes</button>
     </div>
     <p id="globalChatProfileStatus" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
+<!-- GLOBAL CHAT MEMBER PROFILE VIEW -->
+<div id="globalChatUserProfileModal" hidden role="dialog" aria-modal="true" aria-labelledby="globalChatUserProfileName" onclick="handleGlobalChatUserProfileBackdrop(event)">
+  <section class="global-chat-user-profile-card" role="document">
+    <div class="global-chat-user-profile-close-row">
+      <button class="global-chat-user-profile-close" type="button" onclick="closeGlobalChatUserProfile()" aria-label="Close profile">×</button>
+    </div>
+    <div id="globalChatUserProfileAvatar" class="global-chat-user-profile-avatar">U</div>
+    <h3 id="globalChatUserProfileName" class="global-chat-user-profile-name">Member</h3>
+    <p id="globalChatUserProfileUsername" class="global-chat-user-profile-username">@username</p>
+    <p id="globalChatUserProfileNote" class="global-chat-user-profile-note">Global Chat member</p>
+    <div class="global-chat-user-profile-actions">
+      <button id="globalChatUserProfileMessage" class="primary" type="button" disabled title="Direct Messages belum tersedia">Message · Soon</button>
+      <button id="globalChatUserProfileCopy" type="button" onclick="copyGlobalChatViewedUsername()">Copy username</button>
+    </div>
+    <p id="globalChatUserProfileStatus" role="status" aria-live="polite"></p>
   </section>
 </div>
 
@@ -7332,6 +7414,7 @@ let globalChatChannel = null;
 let globalChatUser = null;
 let globalChatProfile = null;
 let globalChatBusy = false;
+let globalChatViewedProfile = null;
 
 function setGlobalChatStatus(message) {
   const status = document.getElementById("globalChatStatus");
@@ -7392,8 +7475,11 @@ function renderGlobalChatMessages(messages, profiles) {
     const row = document.createElement("article");
     row.className = "global-chat-message" + (isOwn ? " own" : "");
 
-    const avatar = document.createElement("div");
-    avatar.className = "global-chat-avatar";
+    const avatar = document.createElement("button");
+    avatar.type = "button";
+    avatar.className = "global-chat-avatar global-chat-user-trigger";
+    avatar.setAttribute("aria-label", "Lihat profil " + displayName);
+    avatar.addEventListener("click", () => openGlobalChatUserProfile(profile, message.sender_id));
     const avatarUrl = getGlobalChatAvatarUrl(profile.avatar_url);
 
     if (avatarUrl) {
@@ -7415,9 +7501,12 @@ function renderGlobalChatMessages(messages, profiles) {
     const meta = document.createElement("div");
     meta.className = "global-chat-message-meta";
 
-    const name = document.createElement("span");
-    name.className = "global-chat-message-name";
+    const name = document.createElement("button");
+    name.type = "button";
+    name.className = "global-chat-message-name global-chat-user-trigger";
     name.textContent = displayName;
+    name.setAttribute("aria-label", "Lihat profil " + displayName);
+    name.addEventListener("click", () => openGlobalChatUserProfile(profile, message.sender_id));
 
     const handle = document.createElement("span");
     handle.className = "global-chat-message-username";
@@ -7471,6 +7560,75 @@ function renderGlobalChatMessages(messages, profiles) {
   });
 
   list.scrollTop = list.scrollHeight;
+}
+
+function openGlobalChatUserProfile(profile, userId) {
+  const modal = document.getElementById("globalChatUserProfileModal");
+  const avatar = document.getElementById("globalChatUserProfileAvatar");
+  const name = document.getElementById("globalChatUserProfileName");
+  const username = document.getElementById("globalChatUserProfileUsername");
+  const note = document.getElementById("globalChatUserProfileNote");
+  const status = document.getElementById("globalChatUserProfileStatus");
+  if (!modal || !userId) return;
+
+  const isSelf = Boolean(globalChatUser && userId === globalChatUser.id);
+  const safeProfile = profile || {};
+  globalChatViewedProfile = {
+    user_id: userId,
+    username: safeProfile.username || "",
+    display_name: safeProfile.display_name || safeProfile.username || "Member",
+    avatar_url: safeProfile.avatar_url || null
+  };
+
+  if (name) name.textContent = globalChatViewedProfile.display_name;
+  if (username) username.textContent = globalChatViewedProfile.username
+    ? "@" + globalChatViewedProfile.username
+    : "Username unavailable";
+  if (note) note.textContent = isSelf ? "Ini profil kamu" : "Global Chat member";
+  if (status) status.textContent = "";
+  if (avatar) {
+    avatar.replaceChildren();
+    const avatarUrl = getGlobalChatAvatarUrl(globalChatViewedProfile.avatar_url);
+    if (avatarUrl) {
+      const image = document.createElement("img");
+      image.src = avatarUrl;
+      image.alt = "Foto profil " + globalChatViewedProfile.display_name;
+      image.onerror = () => { avatar.textContent = getGlobalChatInitials(globalChatViewedProfile.display_name); };
+      avatar.appendChild(image);
+    } else {
+      avatar.textContent = getGlobalChatInitials(globalChatViewedProfile.display_name);
+    }
+  }
+  modal.hidden = false;
+  const closeButton = modal.querySelector(".global-chat-user-profile-close");
+  if (closeButton) closeButton.focus({ preventScroll: true });
+}
+
+function closeGlobalChatUserProfile() {
+  const modal = document.getElementById("globalChatUserProfileModal");
+  if (modal) modal.hidden = true;
+  globalChatViewedProfile = null;
+}
+
+function handleGlobalChatUserProfileBackdrop(event) {
+  if (event.target && event.target.id === "globalChatUserProfileModal") {
+    closeGlobalChatUserProfile();
+  }
+}
+
+async function copyGlobalChatViewedUsername() {
+  const username = globalChatViewedProfile && globalChatViewedProfile.username;
+  const status = document.getElementById("globalChatUserProfileStatus");
+  if (!username) {
+    if (status) status.textContent = "Username tidak tersedia.";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText("@" + username);
+    if (status) status.textContent = "Username berhasil disalin.";
+  } catch (error) {
+    if (status) status.textContent = "Clipboard tidak tersedia di browser ini.";
+  }
 }
 
 async function loadGlobalChatMessages() {
@@ -7844,8 +8002,11 @@ async function sendGlobalChatMessage(event) {
 
 document.addEventListener("keydown", event => {
   const profileModal = document.getElementById("globalChatProfileModal");
+  const userProfileModal = document.getElementById("globalChatUserProfileModal");
   const overlay = document.getElementById("globalChatOverlay");
-  if (event.key === "Escape" && profileModal && !profileModal.hidden) {
+  if (event.key === "Escape" && userProfileModal && !userProfileModal.hidden) {
+    closeGlobalChatUserProfile();
+  } else if (event.key === "Escape" && profileModal && !profileModal.hidden) {
     closeGlobalChatProfile();
   } else if (event.key === "Escape" && overlay && !overlay.hidden) {
     closeGlobalChat();
