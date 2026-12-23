@@ -7571,12 +7571,14 @@ async function saveGlobalChatProfile() {
     let avatarPath = globalChatProfile.avatar_url || null;
     if (file) {
       const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
-      avatarPath = globalChatUser.id + "/avatar." + extension;
+      // Use a unique object path for every replacement so browsers/CDNs
+      // cannot keep showing a cached copy of the previous avatar.
+      avatarPath = globalChatUser.id + "/avatar-" + Date.now() + "." + extension;
       const { error: uploadError } = await supabaseClient.storage
         .from("chat-avatars")
         .upload(avatarPath, file, {
           cacheControl: "3600",
-          upsert: true,
+          upsert: false,
           contentType: file.type
         });
       if (uploadError) throw uploadError;
