@@ -616,6 +616,23 @@ html.dark .global-chat-profile-button { background: #111827; border-color: #3741
 .global-chat-user-profile-actions button.primary { border-color: #3867e8; background: #3867e8; color: white; }
 .global-chat-user-profile-actions button:disabled { opacity: .55; cursor: not-allowed; }
 #globalChatUserProfileStatus { min-height: 17px; margin-top: 12px; color: #64748b; font-size: 11px; }
+.global-chat-user-profile-avatar { cursor: zoom-in; }
+.global-chat-user-profile-avatar:focus-visible { outline: 3px solid #3867e8; outline-offset: 4px; }
+#globalChatAvatarLightbox {
+  position: fixed; inset: 0; z-index: 1005; display: grid; place-items: center;
+  padding: 24px; background: rgba(0, 0, 0, .92); cursor: zoom-out;
+}
+#globalChatAvatarLightbox[hidden] { display: none !important; }
+#globalChatAvatarLightbox img {
+  display: block; max-width: min(92vw, 900px); max-height: 86vh;
+  width: auto; height: auto; object-fit: contain; border-radius: 8px;
+  box-shadow: 0 18px 70px rgba(0,0,0,.45); cursor: default;
+}
+.global-chat-avatar-lightbox-close {
+  position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right));
+  width: 42px; height: 42px; border: 1px solid rgba(255,255,255,.35); border-radius: 50%;
+  background: rgba(30,30,30,.75); color: white; font-size: 27px; line-height: 1; cursor: pointer;
+}
 html.dark .global-chat-user-profile-card { border-color: #374151; background: #1f2937; color: #f3f4f6; }
 html.dark .global-chat-user-profile-close,
 html.dark .global-chat-user-profile-actions button { border-color: #4b5563; background: #111827; color: #f3f4f6; }
@@ -2624,7 +2641,7 @@ html.dark #mineDifficulty {
     <div class="global-chat-user-profile-close-row">
       <button class="global-chat-user-profile-close" type="button" onclick="closeGlobalChatUserProfile()" aria-label="Close profile">×</button>
     </div>
-    <div id="globalChatUserProfileAvatar" class="global-chat-user-profile-avatar">U</div>
+    <div id="globalChatUserProfileAvatar" class="global-chat-user-profile-avatar" role="button" tabindex="0" aria-label="Perbesar foto profil" onclick="openGlobalChatAvatarPreview()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGlobalChatAvatarPreview();}">U</div>
     <h3 id="globalChatUserProfileName" class="global-chat-user-profile-name">Member</h3>
     <p id="globalChatUserProfileUsername" class="global-chat-user-profile-username">@username</p>
     <p id="globalChatUserProfileNote" class="global-chat-user-profile-note">Global Chat member</p>
@@ -2634,6 +2651,12 @@ html.dark #mineDifficulty {
     </div>
     <p id="globalChatUserProfileStatus" role="status" aria-live="polite"></p>
   </section>
+</div>
+
+<!-- GLOBAL CHAT AVATAR LIGHTBOX -->
+<div id="globalChatAvatarLightbox" hidden role="dialog" aria-modal="true" aria-label="Foto profil ukuran besar" onclick="handleGlobalChatAvatarLightboxBackdrop(event)">
+  <button class="global-chat-avatar-lightbox-close" type="button" onclick="closeGlobalChatAvatarPreview()" aria-label="Tutup foto">×</button>
+  <img id="globalChatAvatarLightboxImage" alt="Foto profil ukuran besar" onclick="event.stopPropagation()">
 </div>
 
 <!-- ACCOUNT LOGIN -->
@@ -7604,7 +7627,34 @@ function openGlobalChatUserProfile(profile, userId) {
   if (closeButton) closeButton.focus({ preventScroll: true });
 }
 
+function openGlobalChatAvatarPreview() {
+  const avatar = document.getElementById("globalChatUserProfileAvatar");
+  const lightbox = document.getElementById("globalChatAvatarLightbox");
+  const image = document.getElementById("globalChatAvatarLightboxImage");
+  const avatarImage = avatar && avatar.querySelector("img");
+  if (!avatarImage || !avatarImage.src || !lightbox || !image) return;
+  image.src = avatarImage.currentSrc || avatarImage.src;
+  image.alt = "Foto profil " + ((globalChatViewedProfile && globalChatViewedProfile.display_name) || "anggota Global Chat");
+  lightbox.hidden = false;
+  const closeButton = lightbox.querySelector(".global-chat-avatar-lightbox-close");
+  if (closeButton) closeButton.focus({ preventScroll: true });
+}
+
+function closeGlobalChatAvatarPreview() {
+  const lightbox = document.getElementById("globalChatAvatarLightbox");
+  const image = document.getElementById("globalChatAvatarLightboxImage");
+  if (lightbox) lightbox.hidden = true;
+  if (image) image.removeAttribute("src");
+}
+
+function handleGlobalChatAvatarLightboxBackdrop(event) {
+  if (event.target && event.target.id === "globalChatAvatarLightbox") {
+    closeGlobalChatAvatarPreview();
+  }
+}
+
 function closeGlobalChatUserProfile() {
+  closeGlobalChatAvatarPreview();
   const modal = document.getElementById("globalChatUserProfileModal");
   if (modal) modal.hidden = true;
   globalChatViewedProfile = null;
@@ -8003,8 +8053,11 @@ async function sendGlobalChatMessage(event) {
 document.addEventListener("keydown", event => {
   const profileModal = document.getElementById("globalChatProfileModal");
   const userProfileModal = document.getElementById("globalChatUserProfileModal");
+  const avatarLightbox = document.getElementById("globalChatAvatarLightbox");
   const overlay = document.getElementById("globalChatOverlay");
-  if (event.key === "Escape" && userProfileModal && !userProfileModal.hidden) {
+  if (event.key === "Escape" && avatarLightbox && !avatarLightbox.hidden) {
+    closeGlobalChatAvatarPreview();
+  } else if (event.key === "Escape" && userProfileModal && !userProfileModal.hidden) {
     closeGlobalChatUserProfile();
   } else if (event.key === "Escape" && profileModal && !profileModal.hidden) {
     closeGlobalChatProfile();
