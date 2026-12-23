@@ -362,6 +362,43 @@ body {
   background: #3867e8;
   color: white;
 }
+
+.global-chat-message-edited {
+  color: #8a93a2;
+  font-size: 10px;
+  font-style: italic;
+}
+.global-chat-bubble.deleted {
+  color: #8a93a2;
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  font-style: italic;
+}
+.global-chat-message-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 4px 3px 0;
+}
+.global-chat-message-actions button {
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.global-chat-message-actions button:disabled { opacity: .5; cursor: wait; }
+html.dark .global-chat-bubble.deleted {
+  color: #9ca3af;
+  background: #374151;
+  border-color: #4b5563;
+}
+html.dark .global-chat-message-edited,
+html.dark .global-chat-message-actions button { color: #9ca3af; }
 .global-chat-form {
   display: flex;
   align-items: center;
@@ -5023,6 +5060,81 @@ function closeSidebarFeature(event) {
   preview.hidden = true;
 }
 
+async function editGlobalChatMessage(message) {
+  if (!globalChatUser || !message || message.sender_id !== globalChatUser.id || message.deleted_at) return;
+
+  const nextBody = window.prompt("Edit pesan:", message.body || "");
+  if (nextBody === null) return;
+
+  const body = nextBody.trim();
+  if (!body) {
+    setGlobalChatStatus("Pesan tidak boleh kosong.");
+    return;
+  }
+  if (body.length > 2000) {
+    setGlobalChatStatus("Pesan maksimal 2.000 karakter.");
+    return;
+  }
+  if (body === message.body) return;
+
+  setGlobalChatStatus("Menyimpan perubahan pesan...");
+  try {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session || sessionData.session.user.id !== globalChatUser.id) {
+      throw new Error("Sesi login berubah. Buka ulang Global Chat.");
+    }
+
+    const { error } = await supabaseClient
+      .from("chat_messages")
+      .update({ body })
+      .eq("id", message.id)
+      .eq("sender_id", globalChatUser.id)
+      .is("deleted_at", null)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Pesan tidak ditemukan atau sudah dihapus.");
+
+    await loadGlobalChatMessages();
+    setGlobalChatStatus("Pesan berhasil diedit.");
+  } catch (error) {
+    console.error("Global Chat message edit failed:", error);
+    setGlobalChatStatus("Gagal mengedit pesan: " + (error.message || "Unknown error"));
+  }
+}
+
+async function deleteGlobalChatMessage(message) {
+  if (!globalChatUser || !message || message.sender_id !== globalChatUser.id || message.deleted_at) return;
+  if (!window.confirm("Hapus pesan ini? Pesan akan diganti dengan tanda bahwa pesan telah dihapus.")) return;
+
+  setGlobalChatStatus("Menghapus pesan...");
+  try {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session || sessionData.session.user.id !== globalChatUser.id) {
+      throw new Error("Sesi login berubah. Buka ulang Global Chat.");
+    }
+
+    const { error } = await supabaseClient
+      .from("chat_messages")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", message.id)
+      .eq("sender_id", globalChatUser.id)
+      .is("deleted_at", null)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Pesan tidak ditemukan atau sudah dihapus.");
+
+    await loadGlobalChatMessages();
+    setGlobalChatStatus("Pesan berhasil dihapus.");
+  } catch (error) {
+    console.error("Global Chat message delete failed:", error);
+    setGlobalChatStatus("Gagal menghapus pesan: " + (error.message || "Unknown error"));
+  }
+}
+
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     const preview = document.getElementById("sidebarFeaturePreview");
@@ -7275,6 +7387,7 @@ function renderGlobalChatMessages(messages, profiles) {
     const displayName = profile.display_name || profile.username || "Member";
     const username = profile.username ? "@" + profile.username : "";
     const isOwn = Boolean(globalChatUser && message.sender_id === globalChatUser.id);
+    const isDeleted = Boolean(message.deleted_at);
 
     const row = document.createElement("article");
     row.className = "global-chat-message" + (isOwn ? " own" : "");
@@ -7321,10 +7434,38 @@ function renderGlobalChatMessages(messages, profiles) {
     meta.append(name, handle, time);
 
     const bubble = document.createElement("div");
-    bubble.className = "global-chat-bubble";
-    bubble.textContent = message.body || "";
+    bubble.className = "global-chat-bubble" + (isDeleted ? " deleted" : "");
+    bubble.textContent = isDeleted ? "Pesan ini telah dihapus." : (message.body || "");
 
     content.append(meta, bubble);
+
+    if (!isDeleted && message.edited_at) {
+      const edited = document.createElement("span");
+      edited.className = "global-chat-message-edited";
+      edited.textContent = "(diedit)";
+      meta.appendChild(edited);
+    }
+
+    if (isOwn && !isDeleted) {
+      const actions = document.createElement("div");
+      actions.className = "global-chat-message-actions";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = "Edit";
+      editButton.setAttribute("aria-label", "Edit pesan ini");
+      editButton.addEventListener("click", () => editGlobalChatMessage(message));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "Hapus";
+      deleteButton.setAttribute("aria-label", "Hapus pesan ini");
+      deleteButton.addEventListener("click", () => deleteGlobalChatMessage(message));
+
+      actions.append(editButton, deleteButton);
+      content.appendChild(actions);
+    }
+
     row.append(avatar, content);
     list.appendChild(row);
   });
@@ -7337,9 +7478,8 @@ async function loadGlobalChatMessages() {
 
   const { data: messages, error } = await supabaseClient
     .from("chat_messages")
-    .select("id, room_id, sender_id, body, created_at, deleted_at")
+    .select("id, room_id, sender_id, body, created_at, deleted_at, edited_at")
     .eq("room_id", globalChatRoomId)
-    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -7452,6 +7592,18 @@ async function openGlobalChat() {
         "postgres_changes",
         {
           event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+          filter: "room_id=eq." + room.id
+        },
+        () => {
+          if (!overlay.hidden) loadGlobalChatMessages();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
           schema: "public",
           table: "chat_messages",
           filter: "room_id=eq." + room.id
