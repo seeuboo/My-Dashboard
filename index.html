@@ -766,6 +766,9 @@ html.dark .global-chat-user-profile-actions button.primary { border-color: #3867
 .global-chat-dm-thread-head strong,.global-chat-dm-thread-head span { display:block; overflow-wrap:anywhere; }
 .global-chat-dm-thread-head strong { font-size:13px; }
 .global-chat-dm-thread-head span { margin-top:2px; color:#7b8493; font-size:11px; }
+.global-chat-dm-typing { min-height:0; padding:0 15px; color:#64748b; font-size:11px; font-style:italic; background:#f8fafc; }
+.global-chat-dm-typing:not([hidden]) { padding-top:5px; padding-bottom:5px; }
+html.dark .global-chat-dm-typing { color:#94a3b8; background:#111827; }
 .global-chat-dm-messages { display:flex; flex:1; flex-direction:column; gap:10px; min-height:0; overflow-y:auto; padding:15px; background:#f8fafc; }
 .global-chat-dm-message { display:flex; flex-direction:column; align-self:flex-start; max-width:min(82%,560px); }
 .global-chat-dm-message.own { align-self:flex-end; }
@@ -2913,9 +2916,10 @@ html.dark #mineDifficulty {
         <button type="button" onclick="backToGlobalChatDmInbox()">‹ Back</button>
         <div><strong id="globalChatDmPeerName">Contact</strong><span id="globalChatDmPeerUsername">@username</span></div>
       </div>
+      <div id="globalChatDmTyping" class="global-chat-dm-typing" role="status" aria-live="polite" hidden>Sedang mengetik...</div>
       <div id="globalChatDmMessages" class="global-chat-dm-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="global-chat-empty">Memuat pesan...</div></div>
       <form class="global-chat-dm-form" onsubmit="sendGlobalChatDmMessage(event)">
-        <input id="globalChatDmInput" type="text" maxlength="2000" autocomplete="off" placeholder="Tulis pesan pribadi..." aria-label="Pesan pribadi">
+        <input id="globalChatDmInput" type="text" maxlength="2000" autocomplete="off" placeholder="Tulis pesan pribadi..." aria-label="Pesan pribadi" oninput="handleGlobalChatDmTyping()">
         <button id="globalChatDmSend" class="action" type="submit">Send</button>
       </form>
       <p id="globalChatDmThreadStatus" class="global-chat-dm-status" role="status" aria-live="polite"></p>
@@ -7714,6 +7718,9 @@ let globalChatDmChannel = null;
 let globalChatDmConversation = null;
 let globalChatDmPeer = null;
 let globalChatDmContactState = null;
+let globalChatDmTypingTimeout = null;
+let globalChatDmIsTyping = false;
+let globalChatDmPeerTypingTimeout = null;
 
 function setGlobalChatStatus(message) {
   const status = document.getElementById("globalChatStatus");
@@ -8069,12 +8076,64 @@ async function respondGlobalChatDmRequest(contactId, accept) {
   }
 }
 
+function setGlobalChatDmPeerTyping(isTyping) {
+  const indicator = document.getElementById("globalChatDmTyping");
+  if (!indicator) return;
+  indicator.hidden = !isTyping;
+  if (globalChatDmPeerTypingTimeout) {
+    clearTimeout(globalChatDmPeerTypingTimeout);
+    globalChatDmPeerTypingTimeout = null;
+  }
+  if (isTyping) {
+    globalChatDmPeerTypingTimeout = setTimeout(() => {
+      indicator.hidden = true;
+      globalChatDmPeerTypingTimeout = null;
+    }, 2200);
+  }
+}
+
+function stopGlobalChatDmTypingBroadcast() {
+  if (globalChatDmTypingTimeout) {
+    clearTimeout(globalChatDmTypingTimeout);
+    globalChatDmTypingTimeout = null;
+  }
+  if (globalChatDmIsTyping && globalChatDmChannel) {
+    globalChatDmChannel.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { user_id: globalChatUser ? globalChatUser.id : null, typing: false }
+    }).catch(error => console.warn("DM typing stop broadcast failed:", error));
+  }
+  globalChatDmIsTyping = false;
+}
+
+function handleGlobalChatDmTyping() {
+  if (!globalChatUser || !globalChatDmConversation || !globalChatDmChannel) return;
+  if (!globalChatDmIsTyping) {
+    globalChatDmIsTyping = true;
+    globalChatDmChannel.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { user_id: globalChatUser.id, typing: true }
+    }).catch(error => console.warn("DM typing broadcast failed:", error));
+  }
+  if (globalChatDmTypingTimeout) clearTimeout(globalChatDmTypingTimeout);
+  globalChatDmTypingTimeout = setTimeout(stopGlobalChatDmTypingBroadcast, 1200);
+}
+
+function handleGlobalChatDmTypingBroadcast(payload) {
+  if (!payload || !globalChatUser || payload.user_id !== globalChatDmPeer?.user_id) return;
+  setGlobalChatDmPeerTyping(payload.typing === true);
+}
+
 async function openGlobalChatDmInbox() {
   if (!globalChatUser) return;
   const modal = document.getElementById("globalChatDmModal");
   const inbox = document.getElementById("globalChatDmInboxView");
   const thread = document.getElementById("globalChatDmThreadView");
   if (!modal) return;
+  stopGlobalChatDmTypingBroadcast();
+  setGlobalChatDmPeerTyping(false);
   if (globalChatDmChannel) { await supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
   globalChatDmConversation = null;
   globalChatDmPeer = null;
@@ -8087,6 +8146,8 @@ async function openGlobalChatDmInbox() {
 function closeGlobalChatDm() {
   const modal = document.getElementById("globalChatDmModal");
   if (modal) modal.hidden = true;
+  stopGlobalChatDmTypingBroadcast();
+  setGlobalChatDmPeerTyping(false);
   if (globalChatDmChannel) { supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
   globalChatDmConversation = null;
   globalChatDmPeer = null;
@@ -8097,6 +8158,8 @@ function handleGlobalChatDmBackdrop(event) {
 }
 
 function backToGlobalChatDmInbox() {
+  stopGlobalChatDmTypingBroadcast();
+  setGlobalChatDmPeerTyping(false);
   if (globalChatDmChannel) { supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
   globalChatDmConversation = null;
   globalChatDmPeer = null;
@@ -8129,6 +8192,8 @@ async function openGlobalChatDmConversation(peer) {
         conversation = retry.data;
       } else conversation = created.data;
     }
+    stopGlobalChatDmTypingBroadcast();
+    setGlobalChatDmPeerTyping(false);
     if (globalChatDmChannel) { await supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
     globalChatDmConversation = conversation;
     globalChatDmPeer = peer;
@@ -8142,11 +8207,13 @@ async function openGlobalChatDmConversation(peer) {
     const username = document.getElementById("globalChatDmPeerUsername");
     if (name) name.textContent = peer.display_name || peer.username || "Member";
     if (username) username.textContent = peer.username ? "@" + peer.username : "";
+    setGlobalChatDmPeerTyping(false);
     const input = document.getElementById("globalChatDmInput");
     if (input) input.value = "";
     await loadGlobalChatDmMessages();
-    globalChatDmChannel = supabaseClient.channel("dm-" + conversation.id)
+    globalChatDmChannel = supabaseClient.channel("dm-" + conversation.id, { config: { broadcast: { self: false } } })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages_dm", filter: "conversation_id=eq." + conversation.id }, () => loadGlobalChatDmMessages())
+      .on("broadcast", { event: "typing" }, ({ payload }) => handleGlobalChatDmTypingBroadcast(payload))
       .subscribe();
   } catch (error) {
     console.error("Open DM conversation failed:", error);
