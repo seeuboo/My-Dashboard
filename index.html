@@ -734,6 +734,58 @@ html.dark .global-chat-user-profile-actions button.primary { border-color: #3867
   .global-chat-user-profile-actions { grid-template-columns: 1fr; }
 }
 
+
+/* GLOBAL CHAT: DIRECT MESSAGES */
+#globalChatDmModal { position:fixed; inset:0; z-index:985; display:grid; place-items:center; padding:14px; background:rgba(15,23,42,.68); }
+#globalChatDmModal[hidden] { display:none !important; }
+.global-chat-dm-card { display:flex; flex-direction:column; width:min(760px,100%); height:min(760px,92vh); min-height:360px; overflow:hidden; border:1px solid #e5e7eb; border-radius:17px; background:#fff; color:#252a34; box-shadow:0 20px 55px rgba(15,23,42,.3); }
+.global-chat-dm-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid #e5e7eb; }
+.global-chat-dm-header h3 { margin:0; font-size:18px; }
+.global-chat-dm-header p { margin:5px 0 0; color:#7b8493; font-size:12px; line-height:1.45; }
+.global-chat-dm-close { width:34px; height:34px; flex:0 0 auto; border:1px solid #d8dee8; border-radius:9px; background:#f8fafc; color:inherit; font-size:20px; cursor:pointer; }
+.global-chat-dm-inbox { flex:1; min-height:0; overflow-y:auto; padding:14px 18px; }
+.global-chat-dm-section { margin-bottom:17px; }
+.global-chat-dm-section h4 { margin:0 0 8px; font-size:13px; }
+.global-chat-dm-list { display:grid; gap:7px; }
+.global-chat-dm-row { display:flex; align-items:center; gap:10px; min-width:0; padding:9px 10px; border:1px solid #e5e7eb; border-radius:11px; background:#f8fafc; }
+.global-chat-dm-avatar { display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; overflow:hidden; border-radius:50%; background:#dbeafe; color:#1d4ed8; font-size:12px; font-weight:800; }
+.global-chat-dm-avatar img { width:100%; height:100%; object-fit:cover; }
+.global-chat-dm-person { flex:1; min-width:0; }
+.global-chat-dm-person strong { display:block; overflow-wrap:anywhere; font-size:12px; }
+.global-chat-dm-person span { display:block; margin-top:2px; color:#7b8493; font-size:11px; overflow-wrap:anywhere; }
+.global-chat-dm-row button { flex:0 0 auto; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:inherit; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+.global-chat-dm-row button.primary { border-color:#3867e8; background:#3867e8; color:#fff; }
+.global-chat-dm-row button.danger { border-color:#fecaca; color:#b91c1c; }
+.global-chat-dm-empty { padding:9px; color:#7b8493; font-size:12px; text-align:center; }
+.global-chat-dm-status { min-height:16px; margin:8px 0 0; color:#64748b; font-size:11px; }
+.global-chat-dm-thread { display:flex; flex:1; flex-direction:column; min-height:0; }
+.global-chat-dm-thread[hidden] { display:none !important; }
+.global-chat-dm-thread-head { display:flex; align-items:center; gap:11px; padding:10px 15px; border-bottom:1px solid #e5e7eb; }
+.global-chat-dm-thread-head button { padding:7px 10px; border:1px solid #d8dee8; border-radius:8px; background:#f8fafc; color:inherit; font:inherit; font-size:12px; cursor:pointer; }
+.global-chat-dm-thread-head div { min-width:0; }
+.global-chat-dm-thread-head strong,.global-chat-dm-thread-head span { display:block; overflow-wrap:anywhere; }
+.global-chat-dm-thread-head strong { font-size:13px; }
+.global-chat-dm-thread-head span { margin-top:2px; color:#7b8493; font-size:11px; }
+.global-chat-dm-messages { display:flex; flex:1; flex-direction:column; gap:10px; min-height:0; overflow-y:auto; padding:15px; background:#f8fafc; }
+.global-chat-dm-message { display:flex; flex-direction:column; align-self:flex-start; max-width:min(82%,560px); }
+.global-chat-dm-message.own { align-self:flex-end; }
+.global-chat-dm-bubble { padding:9px 11px; border:1px solid #e5e7eb; border-radius:4px 12px 12px 12px; background:#fff; font-size:13px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.global-chat-dm-message.own .global-chat-dm-bubble { border-color:#3867e8; }
+.global-chat-dm-bubble.deleted { color:#7b8493; font-style:italic; }
+.global-chat-dm-time { margin:3px 4px 0; color:#8a93a2; font-size:10px; }
+.global-chat-dm-form { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #e5e7eb; }
+.global-chat-dm-form input { flex:1; min-width:0; padding:11px 12px; border:1px solid #d8dee8; border-radius:10px; font:inherit; font-size:13px; }
+.global-chat-dm-form button { padding:9px 14px; border:0; border-radius:10px; color:#fff; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+html.dark .global-chat-dm-card { background:#1f2937; color:#f3f4f6; border-color:#374151; }
+html.dark .global-chat-dm-header, html.dark .global-chat-dm-thread-head, html.dark .global-chat-dm-form { border-color:#374151; }
+html.dark .global-chat-dm-close, html.dark .global-chat-dm-row, html.dark .global-chat-dm-row button, html.dark .global-chat-dm-thread-head button { background:#111827; border-color:#4b5563; color:#f3f4f6; }
+html.dark .global-chat-dm-row button.primary { background:#3867e8; border-color:#3867e8; color:white; }
+html.dark .global-chat-dm-row button.danger { color:#fca5a5; border-color:#7f1d1d; }
+html.dark .global-chat-dm-bubble { background:#111827; border-color:#374151; color:#f3f4f6; }
+html.dark .global-chat-dm-form input { background:#111827; color:#f3f4f6; border-color:#4b5563; }
+html.dark .global-chat-dm-messages { background:#111827; }
+@media(max-width:520px) { .global-chat-dm-card { height:94vh; border-radius:13px; } .global-chat-dm-inbox { padding:12px; } .global-chat-dm-row { flex-wrap:wrap; } .global-chat-dm-person { flex-basis:calc(100% - 50px); } .global-chat-dm-row button { margin-left:auto; } }
+
 .sidebar-preview h3 {
   margin-bottom: 9px;
   font-size: 19px;
@@ -2676,6 +2728,7 @@ html.dark #mineDifficulty {
       <span id="globalChatConnection" class="global-chat-connection">Offline</span>
       <div class="global-chat-header-tools">
         <button id="globalChatRoomsButton" type="button" onclick="toggleGlobalChatRooms()" hidden>Rooms</button>
+        <button id="globalChatDmButton" type="button" onclick="openGlobalChatDmInbox()" hidden>DM</button>
         <button id="globalChatProfileButton" class="global-chat-profile-button" type="button" onclick="openGlobalChatProfile()" hidden>Profile</button>
       </div>
     </div>
@@ -2817,10 +2870,47 @@ html.dark #mineDifficulty {
     <p id="globalChatUserProfileUsername" class="global-chat-user-profile-username">@username</p>
     <p id="globalChatUserProfileNote" class="global-chat-user-profile-note">Global Chat member</p>
     <div class="global-chat-user-profile-actions">
-      <button id="globalChatUserProfileMessage" class="primary" type="button" disabled title="Direct Messages belum tersedia">Message · Soon</button>
+      <button id="globalChatUserProfileMessage" class="primary" type="button" onclick="handleGlobalChatProfileMessage()">Message</button>
       <button id="globalChatUserProfileCopy" type="button" onclick="copyGlobalChatViewedUsername()">Copy username</button>
     </div>
     <p id="globalChatUserProfileStatus" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
+<!-- GLOBAL CHAT DIRECT MESSAGES -->
+<div id="globalChatDmModal" hidden role="dialog" aria-modal="true" aria-labelledby="globalChatDmTitle" onclick="handleGlobalChatDmBackdrop(event)">
+  <section class="global-chat-dm-card" role="document" onclick="event.stopPropagation()">
+    <header class="global-chat-dm-header">
+      <div><h3 id="globalChatDmTitle">Direct Messages</h3><p>Pesan pribadi hanya tersedia untuk kontak yang sudah disetujui.</p></div>
+      <button type="button" class="global-chat-dm-close" onclick="closeGlobalChatDm()" aria-label="Tutup DM">×</button>
+    </header>
+    <div id="globalChatDmInboxView" class="global-chat-dm-inbox">
+      <section class="global-chat-dm-section">
+        <h4>📨 Permintaan masuk</h4>
+        <div id="globalChatDmIncoming" class="global-chat-dm-list"><div class="global-chat-room-empty">Memuat...</div></div>
+      </section>
+      <section class="global-chat-dm-section">
+        <h4>👥 Kontak & Percakapan</h4>
+        <div id="globalChatDmContacts" class="global-chat-dm-list"><div class="global-chat-room-empty">Memuat...</div></div>
+      </section>
+      <section class="global-chat-dm-section">
+        <h4>⏳ Permintaan terkirim</h4>
+        <div id="globalChatDmOutgoing" class="global-chat-dm-list"><div class="global-chat-room-empty">Memuat...</div></div>
+      </section>
+      <p id="globalChatDmInboxStatus" class="global-chat-dm-status" role="status" aria-live="polite"></p>
+    </div>
+    <div id="globalChatDmThreadView" class="global-chat-dm-thread" hidden>
+      <div class="global-chat-dm-thread-head">
+        <button type="button" onclick="backToGlobalChatDmInbox()">‹ Back</button>
+        <div><strong id="globalChatDmPeerName">Contact</strong><span id="globalChatDmPeerUsername">@username</span></div>
+      </div>
+      <div id="globalChatDmMessages" class="global-chat-dm-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="global-chat-empty">Memuat pesan...</div></div>
+      <form class="global-chat-dm-form" onsubmit="sendGlobalChatDmMessage(event)">
+        <input id="globalChatDmInput" type="text" maxlength="2000" autocomplete="off" placeholder="Tulis pesan pribadi..." aria-label="Pesan pribadi">
+        <button id="globalChatDmSend" class="action" type="submit">Send</button>
+      </form>
+      <p id="globalChatDmThreadStatus" class="global-chat-dm-status" role="status" aria-live="polite"></p>
+    </div>
   </section>
 </div>
 
@@ -7611,6 +7701,10 @@ let globalChatBusy = false;
 let globalChatViewedProfile = null;
 let globalChatCurrentRoom = { id: null, name: "Global Room", slug: "global", visibility: "public", owner_id: null, room_type: "global" };
 let globalChatRooms = [];
+let globalChatDmChannel = null;
+let globalChatDmConversation = null;
+let globalChatDmPeer = null;
+let globalChatDmContactState = null;
 
 function setGlobalChatStatus(message) {
   const status = document.getElementById("globalChatStatus");
@@ -7758,6 +7852,358 @@ function renderGlobalChatMessages(messages, profiles) {
   list.scrollTop = list.scrollHeight;
 }
 
+function globalChatDmPairIds(userA, userB) {
+  return userA < userB ? { low: userA, high: userB } : { low: userB, high: userA };
+}
+
+async function getGlobalChatDmContact(peerId) {
+  if (!globalChatUser || !peerId || peerId === globalChatUser.id) return null;
+  const { data, error } = await supabaseClient.from("chat_contacts")
+    .select("id, requester_id, addressee_id, status, created_at")
+    .or("requester_id.eq." + globalChatUser.id + ",addressee_id.eq." + globalChatUser.id)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data || []).find(row =>
+    (row.requester_id === globalChatUser.id && row.addressee_id === peerId) ||
+    (row.requester_id === peerId && row.addressee_id === globalChatUser.id)
+  ) || null;
+}
+
+function setGlobalChatProfileMessageButton(label, disabled) {
+  const button = document.getElementById("globalChatUserProfileMessage");
+  if (!button) return;
+  button.textContent = label;
+  button.disabled = Boolean(disabled);
+}
+
+async function refreshGlobalChatProfileMessageState() {
+  const viewed = globalChatViewedProfile;
+  const status = document.getElementById("globalChatUserProfileStatus");
+  if (!globalChatUser || !viewed || viewed.user_id === globalChatUser.id) {
+    setGlobalChatProfileMessageButton("This is you", true);
+    return;
+  }
+  setGlobalChatProfileMessageButton("Checking...", true);
+  try {
+    const contact = await getGlobalChatDmContact(viewed.user_id);
+    globalChatDmContactState = contact;
+    if (!contact) setGlobalChatProfileMessageButton("Send Contact Request", false);
+    else if (contact.status === "accepted") setGlobalChatProfileMessageButton("Message", false);
+    else if (contact.status === "pending" && contact.addressee_id === globalChatUser.id) setGlobalChatProfileMessageButton("Accept Request", false);
+    else if (contact.status === "pending") setGlobalChatProfileMessageButton("Request Sent", true);
+    else setGlobalChatProfileMessageButton("Unavailable", true);
+    if (status && contact && contact.status === "blocked") status.textContent = "Kontak ini sedang diblokir.";
+  } catch (error) {
+    console.error("DM contact status failed:", error);
+    setGlobalChatProfileMessageButton("Try Again", false);
+    if (status) status.textContent = "Gagal memeriksa status kontak: " + (error.message || "Unknown error");
+  }
+}
+
+async function handleGlobalChatProfileMessage() {
+  if (!globalChatUser || !globalChatViewedProfile || globalChatBusy) return;
+  const peer = { ...globalChatViewedProfile };
+  if (peer.user_id === globalChatUser.id) return;
+  const button = document.getElementById("globalChatUserProfileMessage");
+  const status = document.getElementById("globalChatUserProfileStatus");
+  if (button) button.disabled = true;
+  if (status) status.textContent = "";
+  try {
+    let contact = await getGlobalChatDmContact(peer.user_id);
+    if (contact && contact.status === "accepted") {
+      closeGlobalChatUserProfile();
+      await openGlobalChatDmConversation(peer);
+      return;
+    }
+    if (contact && contact.status === "pending" && contact.addressee_id === globalChatUser.id) {
+      const { error } = await supabaseClient.from("chat_contacts").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", contact.id);
+      if (error) throw error;
+      closeGlobalChatUserProfile();
+      await openGlobalChatDmConversation(peer);
+      return;
+    }
+    if (contact && contact.status === "pending") {
+      if (status) status.textContent = "Permintaan kontak sudah dikirim. Menunggu persetujuan.";
+      setGlobalChatProfileMessageButton("Request Sent", true);
+      return;
+    }
+    if (contact && contact.status === "blocked") throw new Error("Permintaan tidak tersedia untuk kontak ini.");
+    const { error } = await supabaseClient.from("chat_contacts").insert({ requester_id: globalChatUser.id, addressee_id: peer.user_id, status: "pending" });
+    if (error) throw error;
+    setGlobalChatProfileMessageButton("Request Sent", true);
+    if (status) status.textContent = "Permintaan kontak terkirim. DM terbuka setelah diterima.";
+  } catch (error) {
+    console.error("DM contact request failed:", error);
+    if (status) status.textContent = "Gagal: " + (error.message || "Unknown error");
+    await refreshGlobalChatProfileMessageState();
+  } finally {
+    if (button && !button.disabled) button.disabled = false;
+  }
+}
+
+function createGlobalChatDmAvatar(profile) {
+  const avatar = document.createElement("div");
+  avatar.className = "global-chat-dm-avatar";
+  const url = getGlobalChatAvatarUrl(profile && profile.avatar_url);
+  if (url) {
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "";
+    img.loading = "lazy";
+    img.onerror = () => { avatar.textContent = getGlobalChatInitials(profile.display_name || profile.username); };
+    avatar.appendChild(img);
+  } else avatar.textContent = getGlobalChatInitials(profile && (profile.display_name || profile.username));
+  return avatar;
+}
+
+function createGlobalChatDmPerson(profile, fallbackId) {
+  const person = document.createElement("div");
+  person.className = "global-chat-dm-person";
+  const name = document.createElement("strong");
+  name.textContent = (profile && (profile.display_name || profile.username)) || "Member";
+  const username = document.createElement("span");
+  username.textContent = profile && profile.username ? "@" + profile.username : "Member";
+  person.append(name, username);
+  return person;
+}
+
+function showGlobalChatDmEmpty(targetId, message) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  target.replaceChildren();
+  const empty = document.createElement("div");
+  empty.className = "global-chat-dm-empty";
+  empty.textContent = message;
+  target.appendChild(empty);
+}
+
+async function loadGlobalChatDmInbox() {
+  if (!globalChatUser) return;
+  const incoming = document.getElementById("globalChatDmIncoming");
+  const contactsList = document.getElementById("globalChatDmContacts");
+  const outgoing = document.getElementById("globalChatDmOutgoing");
+  const status = document.getElementById("globalChatDmInboxStatus");
+  [incoming, contactsList, outgoing].forEach(el => { if (el) el.replaceChildren(); });
+  if (status) status.textContent = "Memuat kontak...";
+  try {
+    const { data: rows, error } = await supabaseClient.from("chat_contacts")
+      .select("id, requester_id, addressee_id, status, created_at")
+      .or("requester_id.eq." + globalChatUser.id + ",addressee_id.eq." + globalChatUser.id)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    const contacts = rows || [];
+    const peerIds = [...new Set(contacts.map(row => row.requester_id === globalChatUser.id ? row.addressee_id : row.requester_id))];
+    let profiles = [];
+    if (peerIds.length) {
+      const result = await supabaseClient.from("chat_profiles").select("user_id, username, display_name, avatar_url").in("user_id", peerIds);
+      if (result.error) throw result.error;
+      profiles = result.data || [];
+    }
+    const profileMap = new Map(profiles.map(profile => [profile.user_id, profile]));
+    const incomingRows = contacts.filter(row => row.status === "pending" && row.addressee_id === globalChatUser.id);
+    const outgoingRows = contacts.filter(row => row.status === "pending" && row.requester_id === globalChatUser.id);
+    const acceptedRows = contacts.filter(row => row.status === "accepted");
+
+    if (!incomingRows.length) showGlobalChatDmEmpty("globalChatDmIncoming", "Tidak ada permintaan masuk.");
+    else incomingRows.forEach(row => {
+      const peerId = row.requester_id;
+      const profile = profileMap.get(peerId) || {};
+      const item = document.createElement("div"); item.className = "global-chat-dm-row";
+      item.append(createGlobalChatDmAvatar(profile), createGlobalChatDmPerson(profile, peerId));
+      const accept = document.createElement("button"); accept.className = "primary"; accept.textContent = "Accept";
+      accept.addEventListener("click", () => respondGlobalChatDmRequest(row.id, true));
+      const decline = document.createElement("button"); decline.className = "danger"; decline.textContent = "Decline";
+      decline.addEventListener("click", () => respondGlobalChatDmRequest(row.id, false));
+      item.append(accept, decline); incoming.appendChild(item);
+    });
+
+    if (!acceptedRows.length) showGlobalChatDmEmpty("globalChatDmContacts", "Belum ada kontak yang disetujui.");
+    else acceptedRows.forEach(row => {
+      const peerId = row.requester_id === globalChatUser.id ? row.addressee_id : row.requester_id;
+      const profile = profileMap.get(peerId) || {};
+      const item = document.createElement("button"); item.type = "button"; item.className = "global-chat-dm-row";
+      item.append(createGlobalChatDmAvatar(profile), createGlobalChatDmPerson(profile, peerId));
+      item.addEventListener("click", () => openGlobalChatDmConversation({ user_id: peerId, username: profile.username || "", display_name: profile.display_name || profile.username || "Member", avatar_url: profile.avatar_url || null }));
+      contactsList.appendChild(item);
+    });
+
+    if (!outgoingRows.length) showGlobalChatDmEmpty("globalChatDmOutgoing", "Tidak ada permintaan terkirim.");
+    else outgoingRows.forEach(row => {
+      const profile = profileMap.get(row.addressee_id) || {};
+      const item = document.createElement("div"); item.className = "global-chat-dm-row";
+      item.append(createGlobalChatDmAvatar(profile), createGlobalChatDmPerson(profile, row.addressee_id));
+      const pending = document.createElement("span"); pending.className = "global-chat-dm-status"; pending.textContent = "Menunggu";
+      item.appendChild(pending); outgoing.appendChild(item);
+    });
+    if (status) status.textContent = "";
+  } catch (error) {
+    console.error("DM inbox load failed:", error);
+    if (status) status.textContent = "Gagal memuat DM: " + (error.message || "Unknown error");
+  }
+}
+
+async function respondGlobalChatDmRequest(contactId, accept) {
+  if (!globalChatUser) return;
+  try {
+    if (accept) {
+      const { error } = await supabaseClient.from("chat_contacts").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", contactId);
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseClient.from("chat_contacts").delete().eq("id", contactId);
+      if (error) throw error;
+    }
+    await loadGlobalChatDmInbox();
+  } catch (error) {
+    console.error("DM request response failed:", error);
+    const status = document.getElementById("globalChatDmInboxStatus");
+    if (status) status.textContent = "Gagal memproses permintaan: " + (error.message || "Unknown error");
+  }
+}
+
+async function openGlobalChatDmInbox() {
+  if (!globalChatUser) return;
+  const modal = document.getElementById("globalChatDmModal");
+  const inbox = document.getElementById("globalChatDmInboxView");
+  const thread = document.getElementById("globalChatDmThreadView");
+  if (!modal) return;
+  if (globalChatDmChannel) { await supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
+  globalChatDmConversation = null;
+  globalChatDmPeer = null;
+  if (inbox) inbox.hidden = false;
+  if (thread) thread.hidden = true;
+  modal.hidden = false;
+  await loadGlobalChatDmInbox();
+}
+
+function closeGlobalChatDm() {
+  const modal = document.getElementById("globalChatDmModal");
+  if (modal) modal.hidden = true;
+  if (globalChatDmChannel) { supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
+  globalChatDmConversation = null;
+  globalChatDmPeer = null;
+}
+
+function handleGlobalChatDmBackdrop(event) {
+  if (event.target && event.target.id === "globalChatDmModal") closeGlobalChatDm();
+}
+
+function backToGlobalChatDmInbox() {
+  if (globalChatDmChannel) { supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
+  globalChatDmConversation = null;
+  globalChatDmPeer = null;
+  const inbox = document.getElementById("globalChatDmInboxView");
+  const thread = document.getElementById("globalChatDmThreadView");
+  if (inbox) inbox.hidden = false;
+  if (thread) thread.hidden = true;
+  loadGlobalChatDmInbox();
+}
+
+async function openGlobalChatDmConversation(peer) {
+  if (!globalChatUser || !peer || !peer.user_id || peer.user_id === globalChatUser.id) return;
+  try {
+    const contact = await getGlobalChatDmContact(peer.user_id);
+    if (!contact || contact.status !== "accepted") throw new Error("Kontak belum disetujui. Terima permintaan kontak terlebih dahulu.");
+    const pair = globalChatDmPairIds(globalChatUser.id, peer.user_id);
+    let { data: conversation, error } = await supabaseClient.from("chat_conversations")
+      .select("id, user_low_id, user_high_id, created_at")
+      .eq("user_low_id", pair.low).eq("user_high_id", pair.high).maybeSingle();
+    if (error) throw error;
+    if (!conversation) {
+      const created = await supabaseClient.from("chat_conversations")
+        .insert({ user_low_id: pair.low, user_high_id: pair.high })
+        .select("id, user_low_id, user_high_id, created_at").single();
+      if (created.error) {
+        if (created.error.code !== "23505") throw created.error;
+        const retry = await supabaseClient.from("chat_conversations").select("id, user_low_id, user_high_id, created_at")
+          .eq("user_low_id", pair.low).eq("user_high_id", pair.high).single();
+        if (retry.error) throw retry.error;
+        conversation = retry.data;
+      } else conversation = created.data;
+    }
+    if (globalChatDmChannel) { await supabaseClient.removeChannel(globalChatDmChannel); globalChatDmChannel = null; }
+    globalChatDmConversation = conversation;
+    globalChatDmPeer = peer;
+    const modal = document.getElementById("globalChatDmModal");
+    const inbox = document.getElementById("globalChatDmInboxView");
+    const thread = document.getElementById("globalChatDmThreadView");
+    if (modal) modal.hidden = false;
+    if (inbox) inbox.hidden = true;
+    if (thread) thread.hidden = false;
+    const name = document.getElementById("globalChatDmPeerName");
+    const username = document.getElementById("globalChatDmPeerUsername");
+    if (name) name.textContent = peer.display_name || peer.username || "Member";
+    if (username) username.textContent = peer.username ? "@" + peer.username : "";
+    const input = document.getElementById("globalChatDmInput");
+    if (input) input.value = "";
+    await loadGlobalChatDmMessages();
+    globalChatDmChannel = supabaseClient.channel("dm-" + conversation.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages_dm", filter: "conversation_id=eq." + conversation.id }, () => loadGlobalChatDmMessages())
+      .subscribe();
+  } catch (error) {
+    console.error("Open DM conversation failed:", error);
+    const status = document.getElementById("globalChatDmThreadStatus");
+    if (status) status.textContent = "Gagal membuka percakapan: " + (error.message || "Unknown error");
+    const inboxStatus = document.getElementById("globalChatDmInboxStatus");
+    if (inboxStatus) inboxStatus.textContent = "Gagal membuka percakapan: " + (error.message || "Unknown error");
+  }
+}
+
+async function loadGlobalChatDmMessages() {
+  if (!globalChatDmConversation || !globalChatUser) return;
+  const list = document.getElementById("globalChatDmMessages");
+  if (!list) return;
+  const { data: messages, error } = await supabaseClient.from("chat_messages_dm")
+    .select("id, conversation_id, sender_id, body, created_at, edited_at, deleted_at")
+    .eq("conversation_id", globalChatDmConversation.id)
+    .order("created_at", { ascending: true }).limit(150);
+  if (error) {
+    console.error("DM messages load failed:", error);
+    list.textContent = "Gagal memuat pesan: " + error.message;
+    return;
+  }
+  list.replaceChildren();
+  if (!messages || !messages.length) {
+    const empty = document.createElement("div"); empty.className = "global-chat-empty";
+    empty.textContent = "Belum ada pesan. Mulai percakapan pribadi."; list.appendChild(empty); return;
+  }
+  messages.forEach(message => {
+    const row = document.createElement("div"); row.className = "global-chat-dm-message" + (message.sender_id === globalChatUser.id ? " own" : "");
+    const bubble = document.createElement("div"); bubble.className = "global-chat-dm-bubble" + (message.deleted_at ? " deleted" : "");
+    bubble.textContent = message.deleted_at ? "Pesan ini telah dihapus." : message.body;
+    const time = document.createElement("time"); time.className = "global-chat-dm-time";
+    const date = new Date(message.created_at); time.dateTime = message.created_at;
+    time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+    row.append(bubble, time); list.appendChild(row);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+
+async function sendGlobalChatDmMessage(event) {
+  event.preventDefault();
+  if (!globalChatUser || !globalChatDmConversation || !globalChatDmPeer) return;
+  const input = document.getElementById("globalChatDmInput");
+  const button = document.getElementById("globalChatDmSend");
+  const status = document.getElementById("globalChatDmThreadStatus");
+  const body = input ? input.value.trim() : "";
+  if (!body) return;
+  if (button) button.disabled = true;
+  try {
+    const contact = await getGlobalChatDmContact(globalChatDmPeer.user_id);
+    if (!contact || contact.status !== "accepted") throw new Error("Kontak tidak lagi aktif. Pesan tidak dapat dikirim.");
+    const { error } = await supabaseClient.from("chat_messages_dm").insert({ conversation_id: globalChatDmConversation.id, sender_id: globalChatUser.id, body });
+    if (error) throw error;
+    if (input) input.value = "";
+    if (status) status.textContent = "";
+    await loadGlobalChatDmMessages();
+  } catch (error) {
+    console.error("DM send failed:", error);
+    if (status) status.textContent = "Gagal mengirim pesan: " + (error.message || "Unknown error");
+  } finally {
+    if (button) button.disabled = false;
+    if (input) input.focus({ preventScroll: true });
+  }
+}
+
 function openGlobalChatUserProfile(profile, userId) {
   const modal = document.getElementById("globalChatUserProfileModal");
   const avatar = document.getElementById("globalChatUserProfileAvatar");
@@ -7796,6 +8242,7 @@ function openGlobalChatUserProfile(profile, userId) {
     }
   }
   modal.hidden = false;
+  refreshGlobalChatProfileMessageState();
   const closeButton = modal.querySelector(".global-chat-user-profile-close");
   if (closeButton) closeButton.focus({ preventScroll: true });
 }
@@ -8562,6 +9009,8 @@ async function openGlobalChat() {
       if (loginButton) loginButton.hidden = false;
       if (profileButton) profileButton.hidden = true;
       if (roomsButton) roomsButton.hidden = true;
+      const dmButton = document.getElementById("globalChatDmButton");
+      if (dmButton) dmButton.hidden = true;
       showGlobalChatEmpty("Login ke akun My Dashboard untuk bergabung ke Global Room.");
       setGlobalChatStatus("Global Chat hanya tersedia untuk pengguna yang sudah login.");
       return;
@@ -8579,6 +9028,8 @@ async function openGlobalChat() {
     globalChatProfile = profile;
     if (profileButton) profileButton.hidden = !profile;
     if (roomsButton) roomsButton.hidden = !profile;
+    const dmButton = document.getElementById("globalChatDmButton");
+    if (dmButton) dmButton.hidden = !profile;
 
     if (identity) {
       identity.textContent = profile
@@ -8731,6 +9182,7 @@ async function saveGlobalChatProfile() {
 
 
 function closeGlobalChat() {
+  closeGlobalChatDm();
   const overlay = document.getElementById("globalChatOverlay");
   if (overlay) overlay.hidden = true;
   document.body.classList.remove("global-chat-open");
@@ -8816,11 +9268,14 @@ document.addEventListener("keydown", event => {
   const profileModal = document.getElementById("globalChatProfileModal");
   const userProfileModal = document.getElementById("globalChatUserProfileModal");
   const avatarLightbox = document.getElementById("globalChatAvatarLightbox");
+  const dmModal = document.getElementById("globalChatDmModal");
   const createRoomModal = document.getElementById("globalChatCreateRoomModal");
   const roomManagerModal = document.getElementById("globalChatRoomManagerModal");
   const overlay = document.getElementById("globalChatOverlay");
   if (event.key === "Escape" && avatarLightbox && !avatarLightbox.hidden) {
     closeGlobalChatAvatarPreview();
+  } else if (event.key === "Escape" && dmModal && !dmModal.hidden) {
+    closeGlobalChatDm();
   } else if (event.key === "Escape" && userProfileModal && !userProfileModal.hidden) {
     closeGlobalChatUserProfile();
   } else if (event.key === "Escape" && roomManagerModal && !roomManagerModal.hidden) {
