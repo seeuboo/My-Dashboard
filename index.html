@@ -547,6 +547,14 @@ html.dark .global-chat-create-room-actions button.primary { background:#3867e8; 
 .global-chat-manager-invite-row input { flex:1; min-width:0; }
 .global-chat-manager-invite-row button { white-space:nowrap; }
 .global-chat-delete-room { margin-top:14px; border-color:#fecaca !important; background:#fef2f2 !important; color:#b91c1c !important; }
+.global-chat-member-list { display:grid; gap:7px; margin-top:8px; }
+.global-chat-member-item { display:flex; align-items:center; gap:9px; padding:8px; border:1px solid #e5e7eb; border-radius:9px; background:#f8fafc; }
+.global-chat-member-info { flex:1; min-width:0; }
+.global-chat-member-name { font-size:12px; font-weight:700; overflow-wrap:anywhere; }
+.global-chat-member-username { margin-top:2px; color:#64748b; font-size:10px; overflow-wrap:anywhere; }
+.global-chat-member-role { color:#64748b; font-size:10px; font-weight:700; }
+.global-chat-member-item button { padding:6px 8px; border:1px solid #fecaca; border-radius:7px; background:#fef2f2; color:#b91c1c; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.global-chat-leave-room { border-color:#fecaca !important; color:#b91c1c !important; }
 #globalChatRoomManagerModal { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:16px; background:rgba(15,23,42,.66); }
 #globalChatRoomManagerModal[hidden] { display:none !important; }
 html.dark .global-chat-invites { background:#172554; border-color:#1e40af; }
@@ -557,6 +565,9 @@ html.dark .global-chat-invite-desc { color:#9ca3af; }
 html.dark .global-chat-manager-extra { border-color:#374151; }
 html.dark .global-chat-manager-extra p { color:#9ca3af; }
 html.dark .global-chat-delete-room { background:#450a0a !important; border-color:#7f1d1d !important; color:#fecaca !important; }
+html.dark .global-chat-member-item { background:#111827; border-color:#374151; }
+html.dark .global-chat-member-username, html.dark .global-chat-member-role { color:#9ca3af; }
+html.dark .global-chat-member-item button, html.dark .global-chat-leave-room { background:#450a0a !important; border-color:#7f1d1d !important; color:#fecaca !important; }
 @media(max-width:600px) {
   .global-chat-room-item { flex-wrap:wrap; }
   .global-chat-room-item .global-chat-room-info { flex-basis:100%; }
@@ -2753,6 +2764,11 @@ html.dark #mineDifficulty {
         <input id="globalChatRoomInviteUsername" type="text" maxlength="25" placeholder="@username">
         <button id="globalChatRoomInviteButton" type="button" onclick="inviteGlobalChatRoomMember()">Invite</button>
       </div>
+    </section>
+    <section id="globalChatRoomMembersTools" class="global-chat-manager-extra" hidden>
+      <h4>Members</h4>
+      <p>Anggota private room. Owner tidak bisa dikeluarkan dari room ini.</p>
+      <div id="globalChatRoomMemberList" class="global-chat-member-list"><div class="global-chat-room-empty">Memuat anggota...</div></div>
     </section>
     <button id="globalChatRoomDeleteButton" class="global-chat-create-room-actions global-chat-delete-room" type="button" onclick="deleteManagedGlobalChatRoom()">Delete Room</button>
     <p id="globalChatRoomManagerStatus" role="status" aria-live="polite"></p>
@@ -7994,6 +8010,13 @@ async function loadGlobalChatRooms() {
       manage.textContent = "Manage";
       manage.addEventListener("click", () => openGlobalChatRoomManager(room.id));
       item.appendChild(manage);
+    } else if (isMember && room.visibility === "private") {
+      const leave = document.createElement("button");
+      leave.type = "button";
+      leave.className = "global-chat-room-manage global-chat-leave-room";
+      leave.textContent = "Leave";
+      leave.addEventListener("click", () => leaveGlobalChatPrivateRoom(room));
+      item.appendChild(leave);
     }
     list.appendChild(item);
   });
@@ -8046,15 +8069,18 @@ function openGlobalChatRoomManager(roomId) {
   const description = document.getElementById("globalChatRoomManagerDescription");
   const visibility = document.getElementById("globalChatRoomManagerVisibility");
   const inviteTools = document.getElementById("globalChatRoomInviteTools");
+  const memberTools = document.getElementById("globalChatRoomMembersTools");
   const inviteUsername = document.getElementById("globalChatRoomInviteUsername");
   const status = document.getElementById("globalChatRoomManagerStatus");
   if (name) name.value = room.name || "";
   if (description) description.value = room.description || "";
   if (visibility) visibility.value = room.visibility === "private" ? "private" : "public";
   if (inviteTools) inviteTools.hidden = room.visibility !== "private";
+  if (memberTools) memberTools.hidden = room.visibility !== "private";
   if (inviteUsername) inviteUsername.value = "";
   if (status) status.textContent = "";
   if (modal) modal.hidden = false;
+  if (room.visibility === "private") loadGlobalChatRoomMembers(room.id);
   if (name) name.focus({ preventScroll: true });
 }
 
@@ -8118,7 +8144,10 @@ async function saveGlobalChatRoomChanges() {
     }
     await loadGlobalChatRooms();
     const inviteTools = document.getElementById("globalChatRoomInviteTools");
+    const memberTools = document.getElementById("globalChatRoomMembersTools");
     if (inviteTools) inviteTools.hidden = updated.visibility !== "private";
+    if (memberTools) memberTools.hidden = updated.visibility !== "private";
+    if (updated.visibility === "private") await loadGlobalChatRoomMembers(updated.id);
     if (status) status.textContent = "Perubahan room berhasil disimpan.";
   } catch (error) {
     console.error("Update Global Chat room failed:", error);
@@ -8166,6 +8195,120 @@ async function inviteGlobalChatRoomMember() {
     if (status) status.textContent = "Gagal mengirim undangan: " + (error.message || "Unknown error");
   } finally {
     if (button) button.disabled = false;
+  }
+}
+
+async function loadGlobalChatRoomMembers(roomId) {
+  const list = document.getElementById("globalChatRoomMemberList");
+  if (!list || !roomId || !globalChatUser) return;
+  list.replaceChildren();
+  const loading = document.createElement("div");
+  loading.className = "global-chat-room-empty";
+  loading.textContent = "Memuat anggota...";
+  list.appendChild(loading);
+  try {
+    const { data: memberships, error: memberError } = await supabaseClient.from("chat_room_members")
+      .select("user_id, role")
+      .eq("room_id", roomId);
+    if (memberError) throw memberError;
+    const ids = (memberships || []).map(item => item.user_id);
+    let profiles = [];
+    if (ids.length) {
+      const { data, error: profileError } = await supabaseClient.from("chat_profiles")
+        .select("user_id, username, display_name, avatar_url")
+        .in("user_id", ids);
+      if (profileError) throw profileError;
+      profiles = data || [];
+    }
+    const profileById = new Map(profiles.map(profile => [profile.user_id, profile]));
+    list.replaceChildren();
+    if (!memberships || !memberships.length) {
+      const empty = document.createElement("div");
+      empty.className = "global-chat-room-empty";
+      empty.textContent = "Belum ada anggota.";
+      list.appendChild(empty);
+      return;
+    }
+    memberships.forEach(member => {
+      const profile = profileById.get(member.user_id);
+      const isOwner = member.role === "owner" || member.user_id === (getManagedGlobalChatRoom() || {}).owner_id;
+      const item = document.createElement("div");
+      item.className = "global-chat-member-item";
+      const info = document.createElement("div");
+      info.className = "global-chat-member-info";
+      const name = document.createElement("div");
+      name.className = "global-chat-member-name";
+      name.textContent = profile ? (profile.display_name || profile.username || "User") : "User";
+      const username = document.createElement("div");
+      username.className = "global-chat-member-username";
+      username.textContent = profile && profile.username ? "@" + profile.username : "Anggota room";
+      info.append(name, username);
+      item.appendChild(info);
+      if (isOwner) {
+        const role = document.createElement("span");
+        role.className = "global-chat-member-role";
+        role.textContent = "OWNER";
+        item.appendChild(role);
+      } else {
+        const kick = document.createElement("button");
+        kick.type = "button";
+        kick.textContent = "Kick";
+        kick.addEventListener("click", () => kickGlobalChatRoomMember(roomId, member.user_id, profile));
+        item.appendChild(kick);
+      }
+      list.appendChild(item);
+    });
+  } catch (error) {
+    console.error("Load Global Chat room members failed:", error);
+    list.replaceChildren();
+    const failed = document.createElement("div");
+    failed.className = "global-chat-room-empty";
+    failed.textContent = "Gagal memuat anggota: " + (error.message || "Unknown error");
+    list.appendChild(failed);
+  }
+}
+
+async function kickGlobalChatRoomMember(roomId, userId, profile) {
+  const room = getManagedGlobalChatRoom();
+  if (!room || room.id !== roomId || !userId || userId === globalChatUser.id) return;
+  const display = profile ? (profile.display_name || profile.username || "anggota ini") : "anggota ini";
+  if (!window.confirm('Keluarkan ' + display + ' dari room "' + room.name + '"? Mereka akan kehilangan akses ke room.')) return;
+  const list = document.getElementById("globalChatRoomMemberList");
+  const status = document.getElementById("globalChatRoomManagerStatus");
+  if (status) status.textContent = "Mengeluarkan anggota...";
+  try {
+    const { error } = await supabaseClient.from("chat_room_members")
+      .delete()
+      .eq("room_id", roomId)
+      .eq("user_id", userId)
+      .neq("role", "owner");
+    if (error) throw error;
+    await loadGlobalChatRoomMembers(roomId);
+    await loadGlobalChatRooms();
+    if (status) status.textContent = "Anggota berhasil dikeluarkan.";
+  } catch (error) {
+    console.error("Kick Global Chat room member failed:", error);
+    if (status) status.textContent = "Gagal mengeluarkan anggota: " + (error.message || "Unknown error");
+  }
+}
+
+async function leaveGlobalChatPrivateRoom(room) {
+  if (!room || !globalChatUser || room.visibility !== "private" || room.owner_id === globalChatUser.id) return;
+  if (!window.confirm('Keluar dari private room "' + room.name + '"? Kamu perlu undangan baru untuk masuk lagi.')) return;
+  try {
+    const { error } = await supabaseClient.from("chat_room_members")
+      .delete()
+      .eq("room_id", room.id)
+      .eq("user_id", globalChatUser.id);
+    if (error) throw error;
+    if (globalChatCurrentRoom.id === room.id && globalChatGlobalRoomId) {
+      await switchGlobalChatRoom({ id: globalChatGlobalRoomId, name: "Global Room", slug: "global", room_type: "global", visibility: "public", owner_id: null });
+    }
+    await loadGlobalChatRooms();
+    setGlobalChatStatus('Kamu sudah keluar dari room "' + room.name + '".');
+  } catch (error) {
+    console.error("Leave Global Chat private room failed:", error);
+    setGlobalChatStatus("Gagal keluar dari room: " + (error.message || "Unknown error"));
   }
 }
 
