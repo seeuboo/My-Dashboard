@@ -699,6 +699,15 @@ html.dark .global-chat-profile-button { background: #111827; border-color: #3741
 .global-chat-user-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .global-chat-user-profile-name { margin: 0; font-size: 21px; overflow-wrap: anywhere; }
 .global-chat-user-profile-username { margin: 6px 0 0; color: #7b8493; font-size: 13px; }
+.global-chat-presence { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; color: #64748b; font-size: 11px; font-weight: 600; }
+.global-chat-presence-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #94a3b8; }
+.global-chat-presence.is-online .global-chat-presence-dot { background: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,.13); }
+.global-chat-presence.is-online { color: #16a34a; }
+.global-chat-dm-person-presence { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: #64748b; font-size: 10px; font-weight: 600; }
+.global-chat-dm-person-presence .global-chat-presence-dot { width: 6px; height: 6px; flex-basis: 6px; }
+.global-chat-dm-person-presence.is-online { color: #16a34a; }
+html.dark .global-chat-presence, html.dark .global-chat-dm-person-presence { color: #9ca3af; }
+html.dark .global-chat-presence.is-online, html.dark .global-chat-dm-person-presence.is-online { color: #4ade80; }
 .global-chat-user-profile-note { margin: 12px 0 18px; color: #7b8493; font-size: 12px; }
 .global-chat-user-profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .global-chat-user-profile-actions button {
@@ -2880,6 +2889,7 @@ html.dark #mineDifficulty {
     <div id="globalChatUserProfileAvatar" class="global-chat-user-profile-avatar" role="button" tabindex="0" aria-label="Perbesar foto profil" onclick="openGlobalChatAvatarPreview()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGlobalChatAvatarPreview();}">U</div>
     <h3 id="globalChatUserProfileName" class="global-chat-user-profile-name">Member</h3>
     <p id="globalChatUserProfileUsername" class="global-chat-user-profile-username">@username</p>
+    <p id="globalChatUserProfilePresence" class="global-chat-presence"><span class="global-chat-presence-dot"></span><span>Offline</span></p>
     <p id="globalChatUserProfileNote" class="global-chat-user-profile-note">Global Chat member</p>
     <div class="global-chat-user-profile-actions">
       <button id="globalChatUserProfileMessage" class="primary" type="button" onclick="handleGlobalChatProfileMessage()">Message</button>
@@ -7721,6 +7731,8 @@ let globalChatDmContactState = null;
 let globalChatDmTypingTimeout = null;
 let globalChatDmIsTyping = false;
 let globalChatDmPeerTypingTimeout = null;
+let globalChatPresenceChannel = null;
+let globalChatOnlineUserIds = new Set();
 
 function setGlobalChatStatus(message) {
   const status = document.getElementById("globalChatStatus");
@@ -7957,6 +7969,85 @@ async function handleGlobalChatProfileMessage() {
   }
 }
 
+function getGlobalChatOnlineUserIds() {
+  const ids = new Set();
+  if (!globalChatPresenceChannel) return ids;
+  const state = globalChatPresenceChannel.presenceState() || {};
+  Object.keys(state).forEach(key => {
+    (state[key] || []).forEach(meta => {
+      if (meta && meta.user_id) ids.add(meta.user_id);
+    });
+  });
+  return ids;
+}
+
+function isGlobalChatUserOnline(userId) {
+  return Boolean(userId && globalChatOnlineUserIds.has(userId));
+}
+
+function refreshGlobalChatPresenceUI() {
+  globalChatOnlineUserIds = getGlobalChatOnlineUserIds();
+  document.querySelectorAll('[data-global-chat-presence-user]').forEach(el => {
+    const userId = el.getAttribute('data-global-chat-presence-user');
+    const online = isGlobalChatUserOnline(userId);
+    el.classList.toggle('is-online', online);
+    const label = el.querySelector('[data-presence-label]');
+    if (label) label.textContent = online ? 'Online' : 'Offline';
+    el.setAttribute('aria-label', online ? 'Online' : 'Offline');
+  });
+}
+
+function createGlobalChatPresenceElement(userId, className = 'global-chat-dm-person-presence') {
+  const presence = document.createElement('span');
+  presence.className = className;
+  presence.setAttribute('data-global-chat-presence-user', userId || '');
+  const dot = document.createElement('span');
+  dot.className = 'global-chat-presence-dot';
+  const label = document.createElement('span');
+  label.setAttribute('data-presence-label', '');
+  label.textContent = 'Offline';
+  presence.append(dot, label);
+  if (isGlobalChatUserOnline(userId)) presence.classList.add('is-online');
+  return presence;
+}
+
+async function startGlobalChatPresence() {
+  if (!globalChatUser || !supabaseClient) return;
+  if (globalChatPresenceChannel) {
+    await supabaseClient.removeChannel(globalChatPresenceChannel);
+    globalChatPresenceChannel = null;
+  }
+  globalChatOnlineUserIds = new Set();
+  const channel = supabaseClient.channel('global-chat-presence', {
+    config: { presence: { key: globalChatUser.id } }
+  });
+  globalChatPresenceChannel = channel;
+  channel
+    .on('presence', { event: 'sync' }, refreshGlobalChatPresenceUI)
+    .on('presence', { event: 'join' }, refreshGlobalChatPresenceUI)
+    .on('presence', { event: 'leave' }, refreshGlobalChatPresenceUI)
+    .subscribe(async status => {
+      if (status === 'SUBSCRIBED' && globalChatUser && globalChatPresenceChannel === channel) {
+        const { error } = await channel.track({
+          user_id: globalChatUser.id,
+          online_at: new Date().toISOString()
+        });
+        if (error) console.warn('Global Chat presence tracking failed:', error.message);
+      }
+    });
+}
+
+async function stopGlobalChatPresence() {
+  const channel = globalChatPresenceChannel;
+  globalChatPresenceChannel = null;
+  globalChatOnlineUserIds = new Set();
+  if (channel && supabaseClient) {
+    try { await supabaseClient.removeChannel(channel); }
+    catch (error) { console.warn('Global Chat presence cleanup failed:', error); }
+  }
+  refreshGlobalChatPresenceUI();
+}
+
 function createGlobalChatDmAvatar(profile) {
   const avatar = document.createElement("div");
   avatar.className = "global-chat-dm-avatar";
@@ -7979,7 +8070,7 @@ function createGlobalChatDmPerson(profile, fallbackId) {
   name.textContent = (profile && (profile.display_name || profile.username)) || "Member";
   const username = document.createElement("span");
   username.textContent = profile && profile.username ? "@" + profile.username : "Member";
-  person.append(name, username);
+  person.append(name, username, createGlobalChatPresenceElement(profile && profile.user_id ? profile.user_id : fallbackId));
   return person;
 }
 
@@ -8393,6 +8484,13 @@ function openGlobalChatUserProfile(profile, userId) {
     ? "@" + globalChatViewedProfile.username
     : "Username unavailable";
   if (note) note.textContent = isSelf ? "Ini profil kamu" : "Global Chat member";
+  const presence = document.getElementById("globalChatUserProfilePresence");
+  if (presence) {
+    presence.setAttribute("data-global-chat-presence-user", userId);
+    presence.classList.toggle("is-online", isGlobalChatUserOnline(userId));
+    const label = presence.querySelector("[data-presence-label]");
+    if (label) label.textContent = isGlobalChatUserOnline(userId) ? "Online" : "Offline";
+  }
   if (status) status.textContent = "";
   if (avatar) {
     avatar.replaceChildren();
@@ -9183,6 +9281,7 @@ async function openGlobalChat() {
     }
 
     globalChatUser = session.user;
+    await startGlobalChatPresence();
 
     const { data: profile, error: profileError } = await supabaseClient
       .from("chat_profiles")
@@ -9349,6 +9448,7 @@ async function saveGlobalChatProfile() {
 
 function closeGlobalChat() {
   closeGlobalChatDm();
+  stopGlobalChatPresence();
   const overlay = document.getElementById("globalChatOverlay");
   if (overlay) overlay.hidden = true;
   document.body.classList.remove("global-chat-open");
