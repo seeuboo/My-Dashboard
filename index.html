@@ -777,6 +777,8 @@ html.dark .global-chat-user-profile-actions button.primary { border-color: #3867
 .global-chat-dm-actions button { padding:2px 0; border:0; background:transparent; color:#64748b; font:inherit; font-size:10px; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
 .global-chat-dm-actions button:disabled { opacity:.5; cursor:wait; }
 .global-chat-dm-time { margin:3px 4px 0; color:#8a93a2; font-size:10px; }
+.global-chat-dm-receipt { margin-left:6px; color:#64748b; font-size:10px; }
+.global-chat-dm-receipt.read { color:#2563eb; font-weight:600; }
 .global-chat-dm-form { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #e5e7eb; }
 .global-chat-dm-form input { flex:1; min-width:0; padding:11px 12px; border:1px solid #d8dee8; border-radius:10px; font:inherit; font-size:13px; }
 .global-chat-dm-form button { padding:9px 14px; border:0; border-radius:10px; color:#fff; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
@@ -787,6 +789,8 @@ html.dark .global-chat-dm-row button.primary { background:#3867e8; border-color:
 html.dark .global-chat-dm-row button.danger { color:#fca5a5; border-color:#7f1d1d; }
 html.dark .global-chat-dm-bubble { background:#111827; border-color:#374151; color:#f3f4f6; }
 html.dark .global-chat-dm-edited, html.dark .global-chat-dm-actions button { color:#9ca3af; }
+html.dark .global-chat-dm-receipt { color:#9ca3af; }
+html.dark .global-chat-dm-receipt.read { color:#93c5fd; }
 html.dark .global-chat-dm-form input { background:#111827; color:#f3f4f6; border-color:#4b5563; }
 html.dark .global-chat-dm-messages { background:#111827; }
 @media(max-width:520px) { .global-chat-dm-card { height:94vh; border-radius:13px; } .global-chat-dm-inbox { padding:12px; } .global-chat-dm-row { flex-wrap:wrap; } .global-chat-dm-person { flex-basis:calc(100% - 50px); } .global-chat-dm-row button { margin-left:auto; } }
@@ -8157,8 +8161,14 @@ async function loadGlobalChatDmMessages() {
   if (!globalChatDmConversation || !globalChatUser) return;
   const list = document.getElementById("globalChatDmMessages");
   if (!list) return;
+  // Mark messages from the other participant as read before rendering receipt states.
+  const { error: readError } = await supabaseClient.rpc("mark_global_chat_dm_read", {
+    p_conversation_id: globalChatDmConversation.id
+  });
+  if (readError) console.warn("DM read receipt update failed:", readError);
+
   const { data: messages, error } = await supabaseClient.from("chat_messages_dm")
-    .select("id, conversation_id, sender_id, body, created_at, edited_at, deleted_at")
+    .select("id, conversation_id, sender_id, body, created_at, edited_at, deleted_at, read_at")
     .eq("conversation_id", globalChatDmConversation.id)
     .order("created_at", { ascending: true }).limit(150);
   if (error) {
@@ -8187,6 +8197,13 @@ async function loadGlobalChatDmMessages() {
       edited.className = "global-chat-dm-edited";
       edited.textContent = "(diedit)";
       meta.appendChild(edited);
+    }
+    if (message.sender_id === globalChatUser.id) {
+      const receipt = document.createElement("span");
+      receipt.className = "global-chat-dm-receipt" + (message.read_at ? " read" : "");
+      receipt.textContent = message.read_at ? "✓✓ Dibaca" : "✓ Terkirim";
+      receipt.title = message.read_at ? "Pesan sudah dibaca" : "Pesan sudah terkirim";
+      meta.appendChild(receipt);
     }
     row.append(bubble, meta);
 
