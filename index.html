@@ -7973,9 +7973,16 @@ function getGlobalChatOnlineUserIds() {
   const ids = new Set();
   if (!globalChatPresenceChannel) return ids;
   const state = globalChatPresenceChannel.presenceState() || {};
-  Object.keys(state).forEach(key => {
-    (state[key] || []).forEach(meta => {
-      if (meta && meta.user_id) ids.add(meta.user_id);
+
+  // Supabase Presence state is keyed by the configured presence.key.
+  // Use that key as the canonical user ID; metadata can differ across
+  // SDK versions or clients and should only be a fallback/additional source.
+  Object.entries(state).forEach(([presenceKey, metas]) => {
+    if (presenceKey) ids.add(presenceKey);
+    (Array.isArray(metas) ? metas : []).forEach(meta => {
+      if (meta && typeof meta.user_id === 'string' && meta.user_id) {
+        ids.add(meta.user_id);
+      }
     });
   });
   return ids;
@@ -8028,11 +8035,14 @@ async function startGlobalChatPresence() {
     .on('presence', { event: 'leave' }, refreshGlobalChatPresenceUI)
     .subscribe(async status => {
       if (status === 'SUBSCRIBED' && globalChatUser && globalChatPresenceChannel === channel) {
-        const { error } = await channel.track({
+        const trackStatus = await channel.track({
           user_id: globalChatUser.id,
           online_at: new Date().toISOString()
         });
-        if (error) console.warn('Global Chat presence tracking failed:', error.message);
+        if (trackStatus !== 'ok') {
+          console.warn('Global Chat presence tracking returned:', trackStatus);
+        }
+        refreshGlobalChatPresenceUI();
       }
     });
 }
