@@ -772,6 +772,10 @@ html.dark .global-chat-user-profile-actions button.primary { border-color: #3867
 .global-chat-dm-bubble { padding:9px 11px; border:1px solid #e5e7eb; border-radius:4px 12px 12px 12px; background:#fff; font-size:13px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
 .global-chat-dm-message.own .global-chat-dm-bubble { border-color:#3867e8; }
 .global-chat-dm-bubble.deleted { color:#7b8493; font-style:italic; }
+.global-chat-dm-edited { margin-left:5px; color:#8a93a2; font-size:10px; font-style:italic; }
+.global-chat-dm-actions { display:flex; justify-content:flex-end; gap:10px; margin:3px 4px 0; }
+.global-chat-dm-actions button { padding:2px 0; border:0; background:transparent; color:#64748b; font:inherit; font-size:10px; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+.global-chat-dm-actions button:disabled { opacity:.5; cursor:wait; }
 .global-chat-dm-time { margin:3px 4px 0; color:#8a93a2; font-size:10px; }
 .global-chat-dm-form { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #e5e7eb; }
 .global-chat-dm-form input { flex:1; min-width:0; padding:11px 12px; border:1px solid #d8dee8; border-radius:10px; font:inherit; font-size:13px; }
@@ -782,6 +786,7 @@ html.dark .global-chat-dm-close, html.dark .global-chat-dm-row, html.dark .globa
 html.dark .global-chat-dm-row button.primary { background:#3867e8; border-color:#3867e8; color:white; }
 html.dark .global-chat-dm-row button.danger { color:#fca5a5; border-color:#7f1d1d; }
 html.dark .global-chat-dm-bubble { background:#111827; border-color:#374151; color:#f3f4f6; }
+html.dark .global-chat-dm-edited, html.dark .global-chat-dm-actions button { color:#9ca3af; }
 html.dark .global-chat-dm-form input { background:#111827; color:#f3f4f6; border-color:#4b5563; }
 html.dark .global-chat-dm-messages { background:#111827; }
 @media(max-width:520px) { .global-chat-dm-card { height:94vh; border-radius:13px; } .global-chat-dm-inbox { padding:12px; } .global-chat-dm-row { flex-wrap:wrap; } .global-chat-dm-person { flex-basis:calc(100% - 50px); } .global-chat-dm-row button { margin-left:auto; } }
@@ -8170,12 +8175,89 @@ async function loadGlobalChatDmMessages() {
     const row = document.createElement("div"); row.className = "global-chat-dm-message" + (message.sender_id === globalChatUser.id ? " own" : "");
     const bubble = document.createElement("div"); bubble.className = "global-chat-dm-bubble" + (message.deleted_at ? " deleted" : "");
     bubble.textContent = message.deleted_at ? "Pesan ini telah dihapus." : message.body;
-    const time = document.createElement("time"); time.className = "global-chat-dm-time";
-    const date = new Date(message.created_at); time.dateTime = message.created_at;
+    const meta = document.createElement("div");
+    meta.className = "global-chat-dm-time";
+    const date = new Date(message.created_at);
+    const time = document.createElement("time");
+    time.dateTime = message.created_at;
     time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
-    row.append(bubble, time); list.appendChild(row);
+    meta.appendChild(time);
+    if (!message.deleted_at && message.edited_at) {
+      const edited = document.createElement("span");
+      edited.className = "global-chat-dm-edited";
+      edited.textContent = "(diedit)";
+      meta.appendChild(edited);
+    }
+    row.append(bubble, meta);
+
+    if (message.sender_id === globalChatUser.id && !message.deleted_at) {
+      const actions = document.createElement("div");
+      actions.className = "global-chat-dm-actions";
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = "Edit";
+      editButton.setAttribute("aria-label", "Edit pesan pribadi ini");
+      editButton.addEventListener("click", () => editGlobalChatDmMessage(message));
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "Hapus";
+      deleteButton.setAttribute("aria-label", "Hapus pesan pribadi ini");
+      deleteButton.addEventListener("click", () => deleteGlobalChatDmMessage(message));
+      actions.append(editButton, deleteButton);
+      row.appendChild(actions);
+    }
+    list.appendChild(row);
   });
   list.scrollTop = list.scrollHeight;
+}
+
+
+async function editGlobalChatDmMessage(message) {
+  if (!globalChatUser || !message || message.sender_id !== globalChatUser.id || message.deleted_at) return;
+  const nextBody = window.prompt("Edit pesan pribadi:", message.body || "");
+  if (nextBody === null) return;
+  const body = nextBody.trim();
+  const status = document.getElementById("globalChatDmThreadStatus");
+  if (!body) {
+    if (status) status.textContent = "Pesan tidak boleh kosong.";
+    return;
+  }
+  if (body.length > 2000) {
+    if (status) status.textContent = "Pesan maksimal 2000 karakter.";
+    return;
+  }
+  try {
+    const { error } = await supabaseClient.from("chat_messages_dm")
+      .update({ body, edited_at: new Date().toISOString() })
+      .eq("id", message.id)
+      .eq("sender_id", globalChatUser.id)
+      .is("deleted_at", null);
+    if (error) throw error;
+    if (status) status.textContent = "Pesan berhasil diedit.";
+    await loadGlobalChatDmMessages();
+  } catch (error) {
+    console.error("DM edit failed:", error);
+    if (status) status.textContent = "Gagal mengedit pesan: " + (error.message || "Unknown error");
+  }
+}
+
+async function deleteGlobalChatDmMessage(message) {
+  if (!globalChatUser || !message || message.sender_id !== globalChatUser.id || message.deleted_at) return;
+  if (!window.confirm("Hapus pesan ini? Pesan akan diganti dengan penanda bahwa pesan telah dihapus.")) return;
+  const status = document.getElementById("globalChatDmThreadStatus");
+  try {
+    const { error } = await supabaseClient.from("chat_messages_dm")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", message.id)
+      .eq("sender_id", globalChatUser.id)
+      .is("deleted_at", null);
+    if (error) throw error;
+    if (status) status.textContent = "Pesan berhasil dihapus.";
+    await loadGlobalChatDmMessages();
+  } catch (error) {
+    console.error("DM delete failed:", error);
+    if (status) status.textContent = "Gagal menghapus pesan: " + (error.message || "Unknown error");
+  }
 }
 
 async function sendGlobalChatDmMessage(event) {
